@@ -485,3 +485,11 @@
 .index-page .ip-hidden {
   filter: blur(6px);
 }
+
+.ov-node-picker {
+  margin-block-end: var(--ov-gap);
+}
+
+.ov-node-picker .ant-select {
+  width: min(100%, 18rem);
+}

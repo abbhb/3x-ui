@@ -51,7 +51,7 @@ interface BarAction {
   hint?: string;
 }
 
-const XRAY_STATE_KEYS: Record<string, string> = {
+export const XRAY_STATE_KEYS: Record<string, string> = {
   running: 'pages.index.xrayStatusRunning',
   stop: 'pages.index.xrayStatusStop',
   error: 'pages.index.xrayStatusError',

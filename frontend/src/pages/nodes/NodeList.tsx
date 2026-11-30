@@ -53,9 +53,9 @@ interface NodeRow extends NodeRecord {
   key: string | number;
 }
 
-function hostDetailHref(nodeId: number): string {
+function nodeDetailHref(nodeId: number, path = ''): string {
   const base = (window.X_UI_BASE_PATH || '/').replace(/\/+$/, '');
-  return `${base}/admin/service-hosts?node=${nodeId}`;
+  return `${base}/admin${path}?node=${nodeId}`;
 }
 
 function badgeStatus(status?: string): BadgeProps['status'] {
@@ -351,7 +351,11 @@ export default function NodeList({
               {record.transitive ? (
                 record.name
               ) : (
-                <a href={hostDetailHref(record.id)}>{record.name}</a>
+                <>
+                  <a href={nodeDetailHref(record.id, '/service-hosts')}>{record.name}</a>
+                  {' · '}
+                  <a href={nodeDetailHref(record.id)}>{t('menu.dashboard')}</a>
+                </>
               )}
             </span>
             {record.remark && <span className="remark">{record.remark}</span>}
@@ -661,12 +665,13 @@ export default function NodeList({
                       <StatusDot status={record.status} xrayState={record.xrayState} />
                       <a
                         className="node-name"
-                        href={hostDetailHref(record.id)}
+                        href={nodeDetailHref(record.id, '/service-hosts')}
                         onClick={(event) => event.stopPropagation()}
                       >
                         {record.name}
                       </a>
                       <div className="card-actions">
+                        <a href={nodeDetailHref(record.id)}>{t('menu.dashboard')}</a>
                         <Tooltip title={t('info')}>
                           <InfoCircleOutlined
                             className="row-action-trigger"
