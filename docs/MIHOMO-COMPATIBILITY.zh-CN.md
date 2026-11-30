@@ -18,3 +18,11 @@
 在「入站 → 编辑 → 订阅前置」粘贴一个独立的 Mihomo 节点，点击「保存前置」。再次打开页签时，文本框会回填已保存节点的完整 JSON，包含连接凭据，可直接修改单个字段。客户端刷新 Mihomo 订阅后，选择原来的落地条目，流量依次经过客户端、前置、落地。具备该入站订阅权限的客户端也会收到前置的连接凭据。
 
 配置随入站记录加密保存，使用主面板现有的 `XUI_EXTERNAL_SUBSCRIPTION_ENCRYPTION_KEY`。普通入站编辑和节点同步保留前置。管理员可在同一页签更换或移除它。旧版本使用的 `XUI_MIHOMO_INBOUND_DIALERS_FILE` 在升级时按 tag 一次性导入，成功后可以归档旧文件并移除该环境变量。
+
+## GeoSite 国内域名与安全 DNS
+
+订阅策略支持布尔值 `geodata-mode`。设为 `true` 时，Mihomo 使用 `geox-url.geoip` 指定的 `geoip.dat`；设为 `false` 或省略时，使用 MMDB。`geox-url.geosite` 指定域名库来源，`geo-auto-update` 和 `geo-update-interval` 控制客户端的数据更新。
+
+启用「安全 DNS」并在策略中加入 `GEOSITE,cn,目标分组` 后，生成的 `dns.nameserver-policy` 会将 `geosite:cn` 交给直连的阿里加密 DNS。其他域名继续通过所选代理查询 Cloudflare 和 Google DNS。只有精确的 `cn` 分类触发这个例外；单独使用 `GEOIP,CN` 或广告分类不会触发。未加入这条域名规则的策略保持原有安全 DNS 行为。
+
+广告过滤分组及 `GEOSITE,category-ads-all,广告过滤` 规则仍保存在原生订阅策略中。内核从 `geosite.dat` 加载广告分类，按分组选择执行代理、直连或拒绝。更新订阅后，执行一次客户端 GEO 数据更新并重载配置，以替换已有缓存。旧 Clash 订阅不应用这些 Mihomo 策略字段。

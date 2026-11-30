@@ -2,6 +2,7 @@ package subscriptioncompat
 
 import (
 	"net/url"
+	"strings"
 )
 
 func proxyOnly(doc map[string]any, name string, active map[string]bool) bool {
@@ -51,6 +52,13 @@ func SecureDNS(doc map[string]any, primary, subscriptionURL string) {
 	policy := map[string]any{}
 	if u, err := url.Parse(subscriptionURL); err == nil && u.Hostname() != "" {
 		policy[u.Hostname()] = bootstrap
+	}
+	for _, rule := range stringList(doc["rules"]) {
+		parts := strings.SplitN(rule, ",", 3)
+		if len(parts) == 3 && strings.EqualFold(strings.TrimSpace(parts[0]), "GEOSITE") && strings.EqualFold(strings.TrimSpace(parts[1]), "cn") {
+			policy["geosite:cn"] = bootstrap
+			break
+		}
 	}
 	exceptions := []string{"+.lan", "+.local", "+.localhost", "+.internal", "+.localdomain", "+.home.arpa", "WORKGROUP", "time.*.com", "time.*.gov", "time.*.edu.cn", "time.*.apple.com", "time-ios.apple.com", "ntp.*.com", "*.time.edu.cn", "*.ntp.org.cn", "+.pool.ntp.org", "+.stun.*.*", "+.stun.*.*.*", "+.stun.*.*.*.*", "+.stun.*.*.*.*.*", "+.stun.playstation.net", "+.msftconnecttest.com", "+.msftncsi.com", "localhost.ptlogin2.qq.com", "localhost.sec.qq.com"}
 	for _, n := range []string{"1", "2", "3", "4", "5", "6", "7"} {
