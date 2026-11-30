@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Badge, Button, Card, Dropdown, Modal, Space, Switch, Table, Tag, Tooltip } from 'antd';
 import type { BadgeProps } from 'antd';
@@ -54,9 +53,9 @@ interface NodeRow extends NodeRecord {
   key: string | number;
 }
 
-function hostDetailHref(nodeId: number): string {
+function nodeDetailHref(nodeId: number, path = ''): string {
   const base = (window.X_UI_BASE_PATH || '/').replace(/\/+$/, '');
-  return `${base}/admin/service-hosts?node=${nodeId}`;
+  return `${base}/admin${path}?node=${nodeId}`;
 }
 
 function badgeStatus(status?: string): BadgeProps['status'] {
@@ -353,9 +352,9 @@ export default function NodeList({
                 record.name
               ) : (
                 <>
-                  <a href={hostDetailHref(record.id)}>{record.name}</a>
+                  <a href={nodeDetailHref(record.id, '/service-hosts')}>{record.name}</a>
                   {' · '}
-                  <Link to={`/?node=${record.id}`}>{t('menu.dashboard')}</Link>
+                  <a href={nodeDetailHref(record.id)}>{t('menu.dashboard')}</a>
                 </>
               )}
             </span>
@@ -666,13 +665,13 @@ export default function NodeList({
                       <StatusDot status={record.status} xrayState={record.xrayState} />
                       <a
                         className="node-name"
-                        href={hostDetailHref(record.id)}
+                        href={nodeDetailHref(record.id, '/service-hosts')}
                         onClick={(event) => event.stopPropagation()}
                       >
                         {record.name}
                       </a>
                       <div className="card-actions">
-                        <Link to={`/?node=${record.id}`}>{t('menu.dashboard')}</Link>
+                        <a href={nodeDetailHref(record.id)}>{t('menu.dashboard')}</a>
                         <Tooltip title={t('info')}>
                           <InfoCircleOutlined
                             className="row-action-trigger"
