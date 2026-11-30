@@ -2922,6 +2922,13 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'GET',
+        path: '/panel/api/nodes/systemStatus/:id',
+        summary: 'Fetch the system status of a directly configured, enabled node.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Node ID.' }],
+        responseSchema: 'Status',
+      },
+      {
+        method: 'GET',
         path: '/panel/api/nodes/webCert/:id',
         summary:
           'Fetch a node\'s own web TLS certificate/key file paths (proxied to the node). Used by the inbound form\'s "Set Cert from Panel" so a node-assigned inbound gets paths that exist on the node, not the central panel.',

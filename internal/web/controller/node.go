@@ -29,6 +29,7 @@ func NewNodeController(g *gin.RouterGroup) *NodeController {
 func (a *NodeController) initRouter(g *gin.RouterGroup) {
 	g.GET("/list", a.list)
 	g.GET("/get/:id", a.get)
+	g.GET("/systemStatus/:id", a.systemStatus)
 	g.GET("/webCert/:id", a.webCert)
 
 	g.POST("/add", a.add)
@@ -347,6 +348,18 @@ func (a *NodeController) updatePanel(c *gin.Context) {
 	}
 	results, err := a.nodeService.UpdatePanels(req.Ids, req.Dev)
 	jsonMsgObj(c, I18nWeb(c, "pages.nodes.toasts.updateStarted"), results, err)
+}
+
+func (a *NodeController) systemStatus(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil || id < 1 {
+		jsonMsg(c, I18nWeb(c, "get"), errors.New("invalid node ID"))
+		return
+	}
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 6*time.Second)
+	defer cancel()
+	status, err := a.nodeService.SystemStatus(ctx, id)
+	jsonObj(c, status, err)
 }
 
 func (a *NodeController) history(c *gin.Context) {

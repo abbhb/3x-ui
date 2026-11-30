@@ -19269,6 +19269,69 @@
         }
       }
     },
+    "/panel/api/nodes/systemStatus/{id}": {
+      "get": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Fetch the system status of a directly configured, enabled node.",
+        "operationId": "get_panel_api_nodes_systemStatus_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Node ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/Status"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "blockedUsers": [
+                      ""
+                    ],
+                    "enabled": false,
+                    "pid": 0,
+                    "policyHash": "",
+                    "reason": "",
+                    "updatedAt": 0,
+                    "users": [
+                      {
+                        "address": "",
+                        "identity": ""
+                      }
+                    ],
+                    "verified": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/nodes/webCert/{id}": {
       "get": {
         "tags": [

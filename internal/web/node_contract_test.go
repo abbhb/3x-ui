@@ -272,6 +272,10 @@ func TestMasterNodeContract(t *testing.T) {
 					_, err := master.FetchTrafficSnapshot(ctx)
 					return err
 				}, nil},
+				{"SystemStatus reads the node status", []string{"SystemStatus"}, func() error {
+					_, err := master.SystemStatus(ctx)
+					return err
+				}, nil},
 				{"HostReport reads the node runtime without bootstrap files", []string{"HostReport"}, func() error {
 					report, err := master.HostReport(ctx)
 					if err == nil && report == nil {

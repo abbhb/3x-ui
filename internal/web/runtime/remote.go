@@ -341,6 +341,14 @@ func (r *Remote) doWithTimeout(ctx context.Context, method, path string, body an
 	return &env, nil
 }
 
+func (r *Remote) SystemStatus(ctx context.Context) (json.RawMessage, error) {
+	response, err := r.do(ctx, http.MethodGet, "panel/api/server/status", nil)
+	if err != nil {
+		return nil, err
+	}
+	return response.Obj, nil
+}
+
 func (r *Remote) resolveRemoteID(ctx context.Context, tag string) (int, error) {
 	if id, ok := r.cacheGetTag(tag); ok {
 		return id, nil

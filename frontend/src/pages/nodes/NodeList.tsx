@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Badge, Button, Card, Dropdown, Modal, Space, Switch, Table, Tag, Tooltip } from 'antd';
 import type { BadgeProps } from 'antd';
@@ -351,7 +352,11 @@ export default function NodeList({
               {record.transitive ? (
                 record.name
               ) : (
-                <a href={hostDetailHref(record.id)}>{record.name}</a>
+                <>
+                  <a href={hostDetailHref(record.id)}>{record.name}</a>
+                  {' · '}
+                  <Link to={`/?node=${record.id}`}>{t('menu.dashboard')}</Link>
+                </>
               )}
             </span>
             {record.remark && <span className="remark">{record.remark}</span>}
@@ -667,6 +672,7 @@ export default function NodeList({
                         {record.name}
                       </a>
                       <div className="card-actions">
+                        <Link to={`/?node=${record.id}`}>{t('menu.dashboard')}</Link>
                         <Tooltip title={t('info')}>
                           <InfoCircleOutlined
                             className="row-action-trigger"
