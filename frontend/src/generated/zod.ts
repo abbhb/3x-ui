@@ -1284,6 +1284,31 @@ export const PortalInvitationUseSchema = z.object({
 });
 export type PortalInvitationUse = z.infer<typeof PortalInvitationUseSchema>;
 
+export const PortalLinkIssuedSchema = z.object({
+  clients: z.array(z.lazy(() => PortalSubscriptionClientSchema)),
+  expires_at: z.number().int(),
+  id: z.number().int(),
+  issued_at: z.number().int(),
+  legacy: z.boolean(),
+  name: z.string(),
+  status: z.string(),
+  ttl_seconds: z.number().int(),
+  url: z.string(),
+});
+export type PortalLinkIssued = z.infer<typeof PortalLinkIssuedSchema>;
+
+export const PortalLinkViewSchema = z.object({
+  clients: z.array(z.lazy(() => PortalSubscriptionClientSchema)),
+  expires_at: z.number().int(),
+  id: z.number().int(),
+  issued_at: z.number().int(),
+  legacy: z.boolean(),
+  name: z.string(),
+  status: z.string(),
+  ttl_seconds: z.number().int(),
+});
+export type PortalLinkView = z.infer<typeof PortalLinkViewSchema>;
+
 export const PortalMutationSchema = z.object({
   actor: z.string(),
   amount_minor: z.number().int(),
@@ -1423,6 +1448,31 @@ export const PortalSubscriptionSchema = z.object({
   starts_at: z.number().int(),
 });
 export type PortalSubscription = z.infer<typeof PortalSubscriptionSchema>;
+
+export const PortalSubscriptionClientSchema = z.object({
+  client_name: z.string(),
+  device_model: z.string(),
+  device_os: z.string(),
+  first_seen_at: z.number().int(),
+  format: z.string(),
+  id: z.number().int(),
+  last_ip: z.string(),
+  last_seen_at: z.number().int(),
+  os_version: z.string(),
+  request_count: z.number().int(),
+  user_agent: z.string(),
+});
+export type PortalSubscriptionClient = z.infer<typeof PortalSubscriptionClientSchema>;
+
+export const PortalSubscriptionLinkSchema = z.object({
+  clients: z.array(z.lazy(() => PortalSubscriptionClientSchema)),
+  expires_at: z.number().int(),
+  id: z.number().int(),
+  issued_at: z.number().int(),
+  name: z.string(),
+  ttl_seconds: z.number().int(),
+});
+export type PortalSubscriptionLink = z.infer<typeof PortalSubscriptionLinkSchema>;
 
 export const PortalUsageSchema = z.object({
   data_limit: z.number().int(),

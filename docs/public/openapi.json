@@ -5153,6 +5153,100 @@
         ],
         "type": "object"
       },
+      "PortalLinkIssued": {
+        "properties": {
+          "clients": {
+            "items": {
+              "$ref": "#/components/schemas/PortalSubscriptionClient"
+            },
+            "type": "array"
+          },
+          "expires_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "issued_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "legacy": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "ttl_seconds": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "clients",
+          "expires_at",
+          "id",
+          "issued_at",
+          "legacy",
+          "name",
+          "status",
+          "ttl_seconds",
+          "url"
+        ],
+        "type": "object"
+      },
+      "PortalLinkView": {
+        "properties": {
+          "clients": {
+            "items": {
+              "$ref": "#/components/schemas/PortalSubscriptionClient"
+            },
+            "type": "array"
+          },
+          "expires_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "issued_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "legacy": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "ttl_seconds": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "clients",
+          "expires_at",
+          "id",
+          "issued_at",
+          "legacy",
+          "name",
+          "status",
+          "ttl_seconds"
+        ],
+        "type": "object"
+      },
       "PortalMutation": {
         "properties": {
           "actor": {
@@ -5713,6 +5807,99 @@
           "price_paid_minor",
           "purchased_at",
           "starts_at"
+        ],
+        "type": "object"
+      },
+      "PortalSubscriptionClient": {
+        "description": "Metadata describes successful subscription requests, not authenticated devices\nor live proxy connections. Raw HWIDs are not persisted.",
+        "properties": {
+          "client_name": {
+            "type": "string"
+          },
+          "device_model": {
+            "type": "string"
+          },
+          "device_os": {
+            "type": "string"
+          },
+          "first_seen_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "format": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "last_ip": {
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "os_version": {
+            "type": "string"
+          },
+          "request_count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "user_agent": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_name",
+          "device_model",
+          "device_os",
+          "first_seen_at",
+          "format",
+          "id",
+          "last_ip",
+          "last_seen_at",
+          "os_version",
+          "request_count",
+          "user_agent"
+        ],
+        "type": "object"
+      },
+      "PortalSubscriptionLink": {
+        "description": "PortalSubscriptionLink is an independent bearer for one native ClientRecord.\nOwners explicitly recover URLs from encrypted tokens; plaintext is never stored.",
+        "properties": {
+          "clients": {
+            "items": {
+              "$ref": "#/components/schemas/PortalSubscriptionClient"
+            },
+            "type": "array"
+          },
+          "expires_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "issued_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ttl_seconds": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "clients",
+          "expires_at",
+          "id",
+          "issued_at",
+          "name",
+          "ttl_seconds"
         ],
         "type": "object"
       },
@@ -12090,6 +12277,245 @@
           },
           "503": {
             "description": "Result unavailable; retry financial mutations using the same key."
+          }
+        },
+        "security": [
+          {
+            "portalBearer": []
+          }
+        ]
+      }
+    },
+    "/api/portal/subscription-links": {
+      "get": {
+        "tags": [
+          "Customer portal"
+        ],
+        "summary": "List independent subscription links and successful client downloads",
+        "operationId": "get_api_portal_subscription_links",
+        "responses": {
+          "200": {
+            "description": "Owner-only direct JSON; metadata lists omit all URL secrets. ID 0 is the previous single grant and supports deletion only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PortalLinkView"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or link limit reached."
+          },
+          "401": {
+            "description": "Customer authentication required."
+          },
+          "404": {
+            "description": "Link or subscription unavailable for this account."
+          },
+          "503": {
+            "description": "Operation unavailable; refresh before retrying creation."
+          }
+        },
+        "security": [
+          {
+            "portalBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Customer portal"
+        ],
+        "summary": "Create another subscription link without replacing existing links",
+        "operationId": "post_api_portal_subscription_links",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Optional display name, up to 80 characters. Up to 50 links per account."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Owner-only direct JSON; metadata lists omit all URL secrets. ID 0 is the previous single grant and supports deletion only.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "clients": [
+                    {
+                      "client_name": "",
+                      "device_model": "",
+                      "device_os": "",
+                      "first_seen_at": 0,
+                      "format": "",
+                      "id": 0,
+                      "last_ip": "",
+                      "last_seen_at": 0,
+                      "os_version": "",
+                      "request_count": 0,
+                      "user_agent": ""
+                    }
+                  ],
+                  "expires_at": 0,
+                  "id": 0,
+                  "issued_at": 0,
+                  "legacy": false,
+                  "name": "",
+                  "status": "",
+                  "ttl_seconds": 0,
+                  "url": ""
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/PortalLinkIssued"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or link limit reached."
+          },
+          "401": {
+            "description": "Customer authentication required."
+          },
+          "404": {
+            "description": "Link or subscription unavailable for this account."
+          },
+          "503": {
+            "description": "Operation unavailable; refresh before retrying creation."
+          }
+        },
+        "security": [
+          {
+            "portalBearer": []
+          }
+        ]
+      }
+    },
+    "/api/portal/subscription-links/{id}": {
+      "get": {
+        "tags": [
+          "Customer portal"
+        ],
+        "summary": "Explicitly reveal an owned active subscription URL",
+        "operationId": "get_api_portal_subscription_links_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owner-only direct JSON; metadata lists omit all URL secrets. ID 0 is the previous single grant and supports deletion only.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "clients": [
+                    {
+                      "client_name": "",
+                      "device_model": "",
+                      "device_os": "",
+                      "first_seen_at": 0,
+                      "format": "",
+                      "id": 0,
+                      "last_ip": "",
+                      "last_seen_at": 0,
+                      "os_version": "",
+                      "request_count": 0,
+                      "user_agent": ""
+                    }
+                  ],
+                  "expires_at": 0,
+                  "id": 0,
+                  "issued_at": 0,
+                  "legacy": false,
+                  "name": "",
+                  "status": "",
+                  "ttl_seconds": 0,
+                  "url": ""
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/PortalLinkIssued"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or link limit reached."
+          },
+          "401": {
+            "description": "Customer authentication required."
+          },
+          "404": {
+            "description": "Link or subscription unavailable for this account."
+          },
+          "503": {
+            "description": "Operation unavailable; refresh before retrying creation."
+          }
+        },
+        "security": [
+          {
+            "portalBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Customer portal"
+        ],
+        "summary": "Delete one link and revoke future subscription downloads",
+        "operationId": "delete_api_portal_subscription_links_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owner-only direct JSON; metadata lists omit all URL secrets. ID 0 is the previous single grant and supports deletion only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or link limit reached."
+          },
+          "401": {
+            "description": "Customer authentication required."
+          },
+          "404": {
+            "description": "Link or subscription unavailable for this account."
+          },
+          "503": {
+            "description": "Operation unavailable; refresh before retrying creation."
           }
         },
         "security": [

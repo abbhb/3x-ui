@@ -38,6 +38,18 @@ _openapi:
       title: Revoke current MGMA grant
       url: '#revoke-current-mgma-grant'
     - depth: 2
+      title: List independent subscription links and successful client downloads
+      url: '#list-independent-subscription-links-and-successful-client-downloads'
+    - depth: 2
+      title: Create another subscription link without replacing existing links
+      url: '#create-another-subscription-link-without-replacing-existing-links'
+    - depth: 2
+      title: Explicitly reveal an owned active subscription URL
+      url: '#explicitly-reveal-an-owned-active-subscription-url'
+    - depth: 2
+      title: Delete one link and revoke future subscription downloads
+      url: '#delete-one-link-and-revoke-future-subscription-downloads'
+    - depth: 2
       title: Rotate proxy credentials and revoke old subscription identities
       url: '#rotate-proxy-credentials-and-revoke-old-subscription-identities'
   structuredData:
@@ -62,6 +74,14 @@ _openapi:
         id: issue-latest-temporary-or-permanent-link
       - content: Revoke current MGMA grant
         id: revoke-current-mgma-grant
+      - content: List independent subscription links and successful client downloads
+        id: list-independent-subscription-links-and-successful-client-downloads
+      - content: Create another subscription link without replacing existing links
+        id: create-another-subscription-link-without-replacing-existing-links
+      - content: Explicitly reveal an owned active subscription URL
+        id: explicitly-reveal-an-owned-active-subscription-url
+      - content: Delete one link and revoke future subscription downloads
+        id: delete-one-link-and-revoke-future-subscription-downloads
       - content: Rotate proxy credentials and revoke old subscription identities
         id: rotate-proxy-credentials-and-revoke-old-subscription-identities
     contents: []
@@ -74,7 +94,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/api/portal/config","method":"get"},{"path":"/api/portal/register","method":"post"},{"path":"/api/portal/token","method":"post"},{"path":"/api/portal/me","method":"get"},{"path":"/api/portal/plans","method":"get"},{"path":"/api/portal/wallet/transactions","method":"get"},{"path":"/api/portal/purchase","method":"post"},{"path":"/api/portal/password/change","method":"post"},{"path":"/api/portal/mgma","method":"post"},{"path":"/api/portal/mgma","method":"delete"},{"path":"/api/portal/subscription/regenerate","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/api/portal/config","method":"get"},{"path":"/api/portal/register","method":"post"},{"path":"/api/portal/token","method":"post"},{"path":"/api/portal/me","method":"get"},{"path":"/api/portal/plans","method":"get"},{"path":"/api/portal/wallet/transactions","method":"get"},{"path":"/api/portal/purchase","method":"post"},{"path":"/api/portal/password/change","method":"post"},{"path":"/api/portal/mgma","method":"post"},{"path":"/api/portal/mgma","method":"delete"},{"path":"/api/portal/subscription-links","method":"get"},{"path":"/api/portal/subscription-links","method":"post"},{"path":"/api/portal/subscription-links/{id}","method":"get"},{"path":"/api/portal/subscription-links/{id}","method":"delete"},{"path":"/api/portal/subscription/regenerate","method":"post"}]} showTitle />
     </>
   );
 }

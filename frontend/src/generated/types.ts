@@ -1195,6 +1195,29 @@ export interface PortalInvitationUse {
   source_ip: string;
 }
 
+export interface PortalLinkIssued {
+  clients: PortalSubscriptionClient[];
+  expires_at: number;
+  id: number;
+  issued_at: number;
+  legacy: boolean;
+  name: string;
+  status: string;
+  ttl_seconds: number;
+  url: string;
+}
+
+export interface PortalLinkView {
+  clients: PortalSubscriptionClient[];
+  expires_at: number;
+  id: number;
+  issued_at: number;
+  legacy: boolean;
+  name: string;
+  status: string;
+  ttl_seconds: number;
+}
+
 export interface PortalMutation {
   actor: string;
   amount_minor: number;
@@ -1324,6 +1347,29 @@ export interface PortalSubscription {
   price_paid_minor: number;
   purchased_at: number;
   starts_at: number;
+}
+
+export interface PortalSubscriptionClient {
+  client_name: string;
+  device_model: string;
+  device_os: string;
+  first_seen_at: number;
+  format: string;
+  id: number;
+  last_ip: string;
+  last_seen_at: number;
+  os_version: string;
+  request_count: number;
+  user_agent: string;
+}
+
+export interface PortalSubscriptionLink {
+  clients: PortalSubscriptionClient[];
+  expires_at: number;
+  id: number;
+  issued_at: number;
+  name: string;
+  ttl_seconds: number;
 }
 
 export interface PortalUsage {

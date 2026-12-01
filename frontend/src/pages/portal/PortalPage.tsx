@@ -30,14 +30,8 @@ import {
   emptyResponse,
   type PurchaseIntent,
 } from '@/api/commerce';
-import {
-  AccountSchema,
-  PlanSchema,
-  WalletSchema,
-  IssuedSchema,
-  type Account,
-} from '@/schemas/commerce';
-import MGMAControls from '@/pages/commerce/MGMAControls';
+import { AccountSchema, PlanSchema, WalletSchema, type Account } from '@/schemas/commerce';
+import PortalSubscriptionLinks from './PortalSubscriptionLinks';
 import { useSubscriptionLabel } from '@/pages/subscriptions/ExternalSources';
 import ClientSubscriptionSources from '@/pages/subscriptions/ClientSubscriptionSources';
 import { money, date, bytes } from '@/pages/commerce/commerceFormat';
@@ -354,12 +348,9 @@ export default function PortalPage() {
                       key: 'subscription',
                       label: l('subscriptionLink'),
                       children: (
-                        <MGMAControls
+                        <PortalSubscriptionLinks
+                          token={token}
                           disabled={!a.client_id}
-                          issue={() => portalRequest('mgma', IssuedSchema, token, {})}
-                          revoke={() =>
-                            portalRequest('mgma', emptyResponse, token, undefined, 'DELETE')
-                          }
                           regenerate={async () => {
                             await portalRequest(
                               'subscription/regenerate',

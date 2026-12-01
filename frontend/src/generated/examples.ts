@@ -1383,6 +1383,55 @@ export const EXAMPLES: Record<string, unknown> = {
     "invitation_id": 0,
     "source_ip": ""
   },
+  "PortalLinkIssued": {
+    "clients": [
+      {
+        "client_name": "",
+        "device_model": "",
+        "device_os": "",
+        "first_seen_at": 0,
+        "format": "",
+        "id": 0,
+        "last_ip": "",
+        "last_seen_at": 0,
+        "os_version": "",
+        "request_count": 0,
+        "user_agent": ""
+      }
+    ],
+    "expires_at": 0,
+    "id": 0,
+    "issued_at": 0,
+    "legacy": false,
+    "name": "",
+    "status": "",
+    "ttl_seconds": 0,
+    "url": ""
+  },
+  "PortalLinkView": {
+    "clients": [
+      {
+        "client_name": "",
+        "device_model": "",
+        "device_os": "",
+        "first_seen_at": 0,
+        "format": "",
+        "id": 0,
+        "last_ip": "",
+        "last_seen_at": 0,
+        "os_version": "",
+        "request_count": 0,
+        "user_agent": ""
+      }
+    ],
+    "expires_at": 0,
+    "id": 0,
+    "issued_at": 0,
+    "legacy": false,
+    "name": "",
+    "status": "",
+    "ttl_seconds": 0
+  },
   "PortalMutation": {
     "actor": "",
     "amount_minor": 0,
@@ -1540,6 +1589,41 @@ export const EXAMPLES: Record<string, unknown> = {
     "price_paid_minor": 0,
     "purchased_at": 0,
     "starts_at": 0
+  },
+  "PortalSubscriptionClient": {
+    "client_name": "",
+    "device_model": "",
+    "device_os": "",
+    "first_seen_at": 0,
+    "format": "",
+    "id": 0,
+    "last_ip": "",
+    "last_seen_at": 0,
+    "os_version": "",
+    "request_count": 0,
+    "user_agent": ""
+  },
+  "PortalSubscriptionLink": {
+    "clients": [
+      {
+        "client_name": "",
+        "device_model": "",
+        "device_os": "",
+        "first_seen_at": 0,
+        "format": "",
+        "id": 0,
+        "last_ip": "",
+        "last_seen_at": 0,
+        "os_version": "",
+        "request_count": 0,
+        "user_agent": ""
+      }
+    ],
+    "expires_at": 0,
+    "id": 0,
+    "issued_at": 0,
+    "name": "",
+    "ttl_seconds": 0
   },
   "PortalUsage": {
     "data_limit": 0,

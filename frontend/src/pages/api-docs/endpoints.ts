@@ -1235,6 +1235,158 @@ export const sections: readonly Section[] = [
         },
       },
       {
+        method: 'GET',
+        path: '/api/portal/subscription-links',
+        summary: 'List independent subscription links and successful client downloads',
+        security: [
+          {
+            portalBearer: [],
+          },
+        ],
+        responses: {
+          '200': {
+            description:
+              'Owner-only direct JSON; metadata lists omit all URL secrets. ID 0 is the previous single grant and supports deletion only.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'array',
+                  items: {
+                    $ref: '#/components/schemas/PortalLinkView',
+                  },
+                },
+              },
+            },
+          },
+          '400': {
+            description: 'Invalid input or link limit reached.',
+          },
+          '401': {
+            description: 'Customer authentication required.',
+          },
+          '404': {
+            description: 'Link or subscription unavailable for this account.',
+          },
+          '503': {
+            description: 'Operation unavailable; refresh before retrying creation.',
+          },
+        },
+      },
+      {
+        method: 'POST',
+        path: '/api/portal/subscription-links',
+        summary: 'Create another subscription link without replacing existing links',
+        security: [
+          {
+            portalBearer: [],
+          },
+        ],
+        params: [
+          {
+            name: 'name',
+            in: 'body (json)',
+            type: 'string',
+            optional: true,
+            desc: 'Optional display name, up to 80 characters. Up to 50 links per account.',
+          },
+        ],
+        responses: {
+          '200': {
+            description:
+              'Owner-only direct JSON; metadata lists omit all URL secrets. ID 0 is the previous single grant and supports deletion only.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/PortalLinkIssued',
+                },
+              },
+            },
+          },
+          '400': {
+            description: 'Invalid input or link limit reached.',
+          },
+          '401': {
+            description: 'Customer authentication required.',
+          },
+          '404': {
+            description: 'Link or subscription unavailable for this account.',
+          },
+          '503': {
+            description: 'Operation unavailable; refresh before retrying creation.',
+          },
+        },
+      },
+      {
+        method: 'GET',
+        path: '/api/portal/subscription-links/:id',
+        summary: 'Explicitly reveal an owned active subscription URL',
+        security: [
+          {
+            portalBearer: [],
+          },
+        ],
+        responses: {
+          '200': {
+            description:
+              'Owner-only direct JSON; metadata lists omit all URL secrets. ID 0 is the previous single grant and supports deletion only.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/PortalLinkIssued',
+                },
+              },
+            },
+          },
+          '400': {
+            description: 'Invalid input or link limit reached.',
+          },
+          '401': {
+            description: 'Customer authentication required.',
+          },
+          '404': {
+            description: 'Link or subscription unavailable for this account.',
+          },
+          '503': {
+            description: 'Operation unavailable; refresh before retrying creation.',
+          },
+        },
+      },
+      {
+        method: 'DELETE',
+        path: '/api/portal/subscription-links/:id',
+        summary: 'Delete one link and revoke future subscription downloads',
+        security: [
+          {
+            portalBearer: [],
+          },
+        ],
+        responses: {
+          '200': {
+            description:
+              'Owner-only direct JSON; metadata lists omit all URL secrets. ID 0 is the previous single grant and supports deletion only.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'null',
+                },
+              },
+            },
+          },
+          '400': {
+            description: 'Invalid input or link limit reached.',
+          },
+          '401': {
+            description: 'Customer authentication required.',
+          },
+          '404': {
+            description: 'Link or subscription unavailable for this account.',
+          },
+          '503': {
+            description: 'Operation unavailable; refresh before retrying creation.',
+          },
+        },
+      },
+      {
         method: 'POST',
         path: '/api/portal/subscription/regenerate',
         summary: 'Rotate proxy credentials and revoke old subscription identities',

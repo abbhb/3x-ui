@@ -82,6 +82,68 @@ func TestPortalPostgresTransactions(t *testing.T) {
 	if count != 1 {
 		t.Fatal("purchase was not unique")
 	}
+	t.Run("independent subscription links and concurrent client counts", func(t *testing.T) {
+		t.Setenv("XUI_MGMA_TOKEN_PEPPER", "synthetic-postgres-portal-link-pepper-over-32-bytes")
+		settings, err := s.Settings()
+		if err != nil {
+			t.Fatal(err)
+		}
+		original := settings
+		settings.PublicURL, settings.SourceMode, settings.SingleUse = "https://portal.example.test", "any", false
+		if err := s.SaveSettings(settings); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			if err := s.SaveSettings(original); err != nil {
+				t.Error(err)
+			}
+		})
+		first, err := s.CreatePortalSubscriptionLink(*view.ClientID, "PG phone")
+		if err != nil {
+			t.Fatal(err)
+		}
+		second, err := s.CreatePortalSubscriptionLink(*view.ClientID, "PG laptop")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var client model.ClientRecord
+		if err := db.First(&client, *view.ClientID).Error; err != nil {
+			t.Fatal(err)
+		}
+		guard := &MGMAAuthorization{LinkID: first.ID, ClientID: client.Id, SubID: client.SubID, Digest: first.Digest, SourceIP: "192.0.2.8"}
+		var requests sync.WaitGroup
+		failures := make(chan error, 8)
+		for range 8 {
+			requests.Go(func() {
+				failures <- s.RecordPortalSubscriptionClient(guard, HwidRequest{UserAgent: "Mihomo/1.19.34"}, "mihomo")
+			})
+		}
+		requests.Wait()
+		close(failures)
+		for err := range failures {
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		links, err := s.PortalSubscriptionLinks(client.Id)
+		if err != nil || len(links) != 2 || len(links[1].Clients) != 1 || links[1].Clients[0].RequestCount != 8 {
+			t.Fatalf("PostgreSQL lost link attribution or concurrent increments: %v %+v", err, links)
+		}
+		shown, err := s.RevealPortalSubscriptionLink(client.Id, second.ID)
+		if err != nil || shown.URL != second.URL {
+			t.Fatalf("PostgreSQL URL recovery failed: %v", err)
+		}
+		if err := s.DeletePortalSubscriptionLink(client.Id, first.ID); err != nil {
+			t.Fatal(err)
+		}
+		if s.CheckSubscriptionGeneration(guard) {
+			t.Fatal("PostgreSQL accepted a deleted link")
+		}
+		links, err = s.PortalSubscriptionLinks(client.Id)
+		if err != nil || len(links) != 1 || links[0].ID != second.ID {
+			t.Fatalf("PostgreSQL revoked another link: %v", err)
+		}
+	})
 	if _, err = s.RunMutation(account.ID, "overspend", PortalMutation{Kind: "self_purchase", PlanID: plan.ID}); !errors.Is(err, ErrPortalBalance) {
 		t.Fatal("PostgreSQL wallet overdrawn")
 	}
