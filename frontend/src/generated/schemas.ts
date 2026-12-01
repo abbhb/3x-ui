@@ -5121,6 +5121,100 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "PortalLinkIssued": {
+    "properties": {
+      "clients": {
+        "items": {
+          "$ref": "#/components/schemas/PortalSubscriptionClient"
+        },
+        "type": "array"
+      },
+      "expires_at": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "id": {
+        "type": "integer"
+      },
+      "issued_at": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "legacy": {
+        "type": "boolean"
+      },
+      "name": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string"
+      },
+      "ttl_seconds": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "url": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "clients",
+      "expires_at",
+      "id",
+      "issued_at",
+      "legacy",
+      "name",
+      "status",
+      "ttl_seconds",
+      "url"
+    ],
+    "type": "object"
+  },
+  "PortalLinkView": {
+    "properties": {
+      "clients": {
+        "items": {
+          "$ref": "#/components/schemas/PortalSubscriptionClient"
+        },
+        "type": "array"
+      },
+      "expires_at": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "id": {
+        "type": "integer"
+      },
+      "issued_at": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "legacy": {
+        "type": "boolean"
+      },
+      "name": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string"
+      },
+      "ttl_seconds": {
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "clients",
+      "expires_at",
+      "id",
+      "issued_at",
+      "legacy",
+      "name",
+      "status",
+      "ttl_seconds"
+    ],
+    "type": "object"
+  },
   "PortalMutation": {
     "properties": {
       "actor": {
@@ -5681,6 +5775,99 @@ export const SCHEMAS: Record<string, unknown> = {
       "price_paid_minor",
       "purchased_at",
       "starts_at"
+    ],
+    "type": "object"
+  },
+  "PortalSubscriptionClient": {
+    "description": "Metadata describes successful subscription requests, not authenticated devices\nor live proxy connections. Raw HWIDs are not persisted.",
+    "properties": {
+      "client_name": {
+        "type": "string"
+      },
+      "device_model": {
+        "type": "string"
+      },
+      "device_os": {
+        "type": "string"
+      },
+      "first_seen_at": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "format": {
+        "type": "string"
+      },
+      "id": {
+        "type": "integer"
+      },
+      "last_ip": {
+        "type": "string"
+      },
+      "last_seen_at": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "os_version": {
+        "type": "string"
+      },
+      "request_count": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "user_agent": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "client_name",
+      "device_model",
+      "device_os",
+      "first_seen_at",
+      "format",
+      "id",
+      "last_ip",
+      "last_seen_at",
+      "os_version",
+      "request_count",
+      "user_agent"
+    ],
+    "type": "object"
+  },
+  "PortalSubscriptionLink": {
+    "description": "PortalSubscriptionLink is an independent bearer for one native ClientRecord.\nOwners explicitly recover URLs from encrypted tokens; plaintext is never stored.",
+    "properties": {
+      "clients": {
+        "items": {
+          "$ref": "#/components/schemas/PortalSubscriptionClient"
+        },
+        "type": "array"
+      },
+      "expires_at": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "id": {
+        "type": "integer"
+      },
+      "issued_at": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "name": {
+        "type": "string"
+      },
+      "ttl_seconds": {
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "clients",
+      "expires_at",
+      "id",
+      "issued_at",
+      "name",
+      "ttl_seconds"
     ],
     "type": "object"
   },

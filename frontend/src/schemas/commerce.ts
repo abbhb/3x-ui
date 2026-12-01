@@ -132,6 +132,32 @@ export const IssuedSchema = z.object({
   expires_at: z.string().nullable(),
   ttl_seconds: int,
 });
+export const PortalLinkSchema = z.object({
+  id: int,
+  name: z.string().max(80),
+  issued_at: int,
+  expires_at: int,
+  ttl_seconds: int,
+  status: z.enum(['active', 'used', 'expired']),
+  legacy: z.boolean(),
+  clients: z.array(
+    z.object({
+      id: int,
+      client_name: z.string(),
+      user_agent: z.string(),
+      device_os: z.string(),
+      os_version: z.string(),
+      device_model: z.string(),
+      format: z.string(),
+      last_ip: z.string(),
+      first_seen_at: int,
+      last_seen_at: int,
+      request_count: int,
+    }),
+  ),
+});
+export const PortalLinkIssuedSchema = PortalLinkSchema.extend({ url: z.string().url() });
+export type PortalLinkIssued = z.infer<typeof PortalLinkIssuedSchema>;
 export const NextPlanSchema = z.object({
   client_id: int,
   data_limit: int,

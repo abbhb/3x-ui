@@ -234,5 +234,5 @@ func (*PortalUsageReset) BeforeDelete(*gorm.DB) error        { return errPortalH
 
 // Shared registration keeps backups, cross-DB conversion and live schemas aligned.
 func PortalModels() []any {
-	return []any{&PortalAccount{}, &PortalIdentity{}, &PortalPlan{}, &PortalSubscription{}, &PortalPurchase{}, &PortalWalletTransaction{}, &PortalAction{}, &PortalInvitation{}, &PortalInvitationUse{}, &PortalIPBlock{}, &PortalSecurityAttempt{}, &PortalSettings{}, &PortalAccess{}, &PortalLegacyUser{}, &PortalNextPlan{}, &PortalRuntimeChange{}, &PortalUsageReset{}, &SubscriptionSource{}, &SubscriptionNode{}, &SubscriptionHost{}, &SubscriptionPolicy{}, &SubscriptionBudgetLock{}}
+	return []any{&PortalAccount{}, &PortalIdentity{}, &PortalPlan{}, &PortalSubscription{}, &PortalPurchase{}, &PortalWalletTransaction{}, &PortalAction{}, &PortalInvitation{}, &PortalInvitationUse{}, &PortalIPBlock{}, &PortalSecurityAttempt{}, &PortalSettings{}, &PortalAccess{}, &PortalSubscriptionLink{}, &PortalSubscriptionClient{}, &PortalLegacyUser{}, &PortalNextPlan{}, &PortalRuntimeChange{}, &PortalUsageReset{}, &SubscriptionSource{}, &SubscriptionNode{}, &SubscriptionHost{}, &SubscriptionPolicy{}, &SubscriptionBudgetLock{}}
 }

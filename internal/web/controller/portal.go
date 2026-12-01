@@ -229,6 +229,49 @@ func NewPortalController(g *gin.RouterGroup) {
 		}
 		portalReply(c, nil, svc.RevokeMGMA(*a.ClientID), false)
 	})
+	linkClient := func(c *gin.Context) (int, bool) {
+		a := account(c)
+		if a.ClientID == nil {
+			portalReply(c, nil, service.ErrPortalUnavailable, false)
+			return 0, false
+		}
+		return *a.ClientID, true
+	}
+	authed.GET("/subscription-links", func(c *gin.Context) {
+		if id, ok := linkClient(c); ok {
+			value, err := svc.PortalSubscriptionLinks(id)
+			portalReply(c, value, err, false)
+		}
+	})
+	authed.POST("/subscription-links", func(c *gin.Context) {
+		if id, ok := linkClient(c); ok {
+			var input struct {
+				Name string `json:"name"`
+			}
+			if c.ShouldBindJSON(&input) != nil {
+				portalReply(c, nil, service.ErrPortalInvalid, false)
+				return
+			}
+			value, err := svc.CreatePortalSubscriptionLink(id, input.Name)
+			portalReply(c, value, err, false)
+		}
+	})
+	authed.GET("/subscription-links/:id", func(c *gin.Context) {
+		if id, ok := linkClient(c); ok {
+			value, err := svc.RevealPortalSubscriptionLink(id, portalID(c))
+			portalReply(c, value, err, false)
+		}
+	})
+	authed.DELETE("/subscription-links/:id", func(c *gin.Context) {
+		if clientID, ok := linkClient(c); ok {
+			id, err := strconv.Atoi(c.Param("id"))
+			if err != nil || id < 0 {
+				portalReply(c, nil, service.ErrPortalInvalid, false)
+				return
+			}
+			portalReply(c, nil, svc.DeletePortalSubscriptionLink(clientID, id), false)
+		}
+	})
 	authed.POST("/subscription/regenerate", func(c *gin.Context) {
 		a := account(c)
 		if a.ClientID == nil {

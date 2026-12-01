@@ -94,33 +94,9 @@ func (s *CommerceService) IssueMGMA(clientID int) (MGMAIssued, error) {
 	}
 	var client model.ClientRecord
 	err = database.GetDB().Transaction(func(tx *gorm.DB) error {
-		lock := tx.Model(&model.ClientRecord{}).Where("id = ?", clientID).UpdateColumn("updated_at", gorm.Expr("updated_at"))
-		if lock.Error != nil {
-			return lock.Error
-		}
-		if lock.RowsAffected != 1 {
-			return ErrMGMARejected
-		}
 		var err error
-		client, err = s.mgmaClientEligible(tx, clientID)
+		client, err = s.lockMGMAClient(tx, clientID)
 		if err != nil {
-			return err
-		}
-		if !client.RequireMGMA {
-			if err := tx.Model(&client).Update("require_mgma", true).Error; err != nil {
-				return err
-			}
-			var nodes []int
-			if err := tx.Table("inbounds i").Select("DISTINCT i.node_id").Joins("JOIN client_inbounds l ON l.inbound_id = i.id").Where("l.client_id = ? AND i.node_id IS NOT NULL", clientID).Pluck("i.node_id", &nodes).Error; err != nil {
-				return err
-			}
-			for _, node := range nodes {
-				if err := (&NodeService{}).MarkNodeDirtyTx(tx, node); err != nil {
-					return err
-				}
-			}
-		}
-		if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&model.PortalAccess{ClientID: clientID}).Error; err != nil {
 			return err
 		}
 		now := s.now()
@@ -151,6 +127,7 @@ func (s *CommerceService) RevokeMGMA(clientID int) error {
 
 // The guard is an immutable generation snapshot used after rendering, too.
 type MGMAAuthorization struct {
+	LinkID     int
 	ClientID   int
 	SubID      string
 	Digest     string
@@ -215,7 +192,24 @@ func (s *CommerceService) AuthorizeSubscription(path, token, source string, hasT
 		return nil, ErrMGMARejected
 	}
 	digest, err := portalMGMADigest(token)
-	if err != nil || !hmac.Equal([]byte(access.Digest), []byte(digest)) || access.IssuedAt <= 0 || (access.ExpiresAt > 0 && access.ExpiresAt <= s.now()) || access.ConsumedAt != 0 {
+	if err != nil {
+		return nil, ErrMGMARejected
+	}
+	if !hmac.Equal([]byte(access.Digest), []byte(digest)) {
+		var link model.PortalSubscriptionLink
+		if database.GetDB().Where("client_id = ? AND sub_id = ? AND digest = ?", client.Id, client.SubID, digest).First(&link).Error != nil || link.IssuedAt <= 0 || (link.ExpiresAt > 0 && link.ExpiresAt <= s.now()) || link.ConsumedAt != 0 {
+			return nil, ErrMGMARejected
+		}
+		guard.LinkID, guard.Digest = link.ID, digest
+		if settings.SingleUse && consume {
+			result := database.GetDB().Model(&model.PortalSubscriptionLink{}).Where("id = ? AND digest = ? AND consumed_at = 0 AND (expires_at = 0 OR expires_at > ?)", link.ID, digest, s.now()).Update("consumed_at", s.now())
+			if result.Error != nil || result.RowsAffected != 1 {
+				return nil, ErrMGMARejected
+			}
+		}
+		return guard, nil
+	}
+	if access.IssuedAt <= 0 || (access.ExpiresAt > 0 && access.ExpiresAt <= s.now()) || access.ConsumedAt != 0 {
 		return nil, ErrMGMARejected
 	}
 	guard.Digest = digest
@@ -243,6 +237,10 @@ func (s *CommerceService) CheckSubscriptionGeneration(g *MGMAAuthorization) bool
 	if g.LegacyPath != "" {
 		old, err := s.legacySubscriptionClient(g.LegacyPath, settings)
 		return err == nil && old.Id == g.ClientID
+	}
+	if g.LinkID > 0 {
+		var count int64
+		return database.GetDB().Model(&model.PortalSubscriptionLink{}).Where("id = ? AND client_id = ? AND sub_id = ? AND digest = ? AND (expires_at = 0 OR expires_at > ?)", g.LinkID, g.ClientID, g.SubID, g.Digest, s.now()).Count(&count).Error == nil && count == 1
 	}
 	var access model.PortalAccess
 	return database.GetDB().First(&access, "client_id = ?", g.ClientID).Error == nil && access.Generation == g.Generation && hmac.Equal([]byte(access.Digest), []byte(g.Digest)) && (access.ExpiresAt == 0 || access.ExpiresAt > s.now())
@@ -338,6 +336,12 @@ func (s *CommerceService) RegenerateSubscription(clientID, accountID int) error 
 				return err
 			}
 			if err := tx.Model(&model.PortalAccess{}).Where("client_id = ?", clientID).Updates(map[string]any{"digest": "", "issued_at": 0, "expires_at": 0, "consumed_at": 0, "generation": gorm.Expr("generation + 1")}).Error; err != nil {
+				return err
+			}
+			if err := tx.Where("link_id IN (?)", tx.Model(&model.PortalSubscriptionLink{}).Select("id").Where("client_id = ?", clientID)).Delete(&model.PortalSubscriptionClient{}).Error; err != nil {
+				return err
+			}
+			if err := tx.Where("client_id = ?", clientID).Delete(&model.PortalSubscriptionLink{}).Error; err != nil {
 				return err
 			}
 			if err := tx.Model(&model.PortalLegacyUser{}).Where("client_id = ?", clientID).Update("revoked_at", s.now()).Error; err != nil {

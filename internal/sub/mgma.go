@@ -107,6 +107,17 @@ func (a *SUBController) mgmaAccess(c *gin.Context) {
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
+	if guard.LinkID > 0 && consume && buffer.Status() >= 200 && buffer.Status() < 300 {
+		err := svc.RecordPortalSubscriptionClient(guard, service.HwidRequest{
+			Hwid: c.GetHeader("X-HWID"), UserAgent: c.GetHeader("User-Agent"),
+			DeviceOS: c.GetHeader("X-Device-OS"), OsVersion: c.GetHeader("X-Ver-OS"), DeviceModel: c.GetHeader("X-Device-Model"),
+		}, format)
+		if err != nil {
+			mgmaHeaders(c)
+			c.AbortWithStatus(http.StatusNotFound)
+			return
+		}
+	}
 	for key := range original.Header() {
 		original.Header().Del(key)
 	}

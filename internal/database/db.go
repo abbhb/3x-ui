@@ -125,6 +125,19 @@ func migrateClientKeepAliveRangeColumn() error {
 	return migrator.AddColumn(&model.ClientRecord{}, "KeepAliveRange")
 }
 
+// Add independent grants without copying or replacing the legacy singleton.
+func migratePortalSubscriptionLinkTables() error {
+	migrator := db.Migrator()
+	for _, table := range []any{&model.PortalSubscriptionLink{}, &model.PortalSubscriptionClient{}} {
+		if !migrator.HasTable(table) {
+			if err := migrator.CreateTable(table); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 func initModels() error {
 	if err := migrateClientKeepAliveRangeColumn(); err != nil {
 		return err
@@ -140,6 +153,10 @@ func initModels() error {
 	}
 	models := allModels()
 	for _, mdl := range models {
+		switch mdl.(type) {
+		case *model.PortalSubscriptionLink, *model.PortalSubscriptionClient:
+			continue
+		}
 		if IsPostgres() && postgresModelSettled(mdl) {
 			continue
 		}
@@ -151,6 +168,9 @@ func initModels() error {
 			log.Printf("Error auto migrating model: %v", err)
 			return err
 		}
+	}
+	if err := migratePortalSubscriptionLinkTables(); err != nil {
+		return err
 	}
 	if err := dropLegacyInboundPortUnique(); err != nil {
 		return err
