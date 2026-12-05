@@ -87,8 +87,10 @@ function download(blob: Blob, name: string) {
 export default function TrafficDiagnosticsPage() {
   const { isDark, isUltra, antdThemeConfig } = useTheme();
   const [params, setParams] = useSearchParams();
-  const selectedNode = Number(params.get('nodeId') || 0);
-  const nodeId = Number.isSafeInteger(selectedNode) && selectedNode >= 0 ? selectedNode : 0;
+  const rawNode = params.get('nodeId')?.trim();
+  const selectedNode = Number(rawNode);
+  const nodeId =
+    rawNode && Number.isSafeInteger(selectedNode) && selectedNode >= 0 ? selectedNode : null;
   return (
     <ConfigProvider theme={antdThemeConfig}>
       <Layout className={`hosts-page${isDark ? ' is-dark' : ''}${isUltra ? ' is-ultra' : ''}`}>
@@ -107,8 +109,14 @@ export default function TrafficDiagnosticsPage() {
   );
 }
 
-function ServiceDiagnostics({ nodeId, onNode }: { nodeId: number; onNode: (id: number) => void }) {
-  const { t } = useTranslation();
+function ServiceDiagnostics({
+  nodeId,
+  onNode,
+}: {
+  nodeId: number | null;
+  onNode: (id: number) => void;
+}) {
+  const { t, i18n } = useTranslation();
   const label = (key: string) => t(`pages.trafficDiagnostics.${key}`);
   const { nodes } = useNodesQuery();
   const nodeName =
@@ -143,6 +151,7 @@ function ServiceDiagnostics({ nodeId, onNode }: { nodeId: number; onNode: (id: n
   const catalog = useQuery({
     queryKey: ['trafficDiagnostics', 'captures', nodeId],
     queryFn: ({ signal }) => read('/captures', DiagnosticCatalogSchema, { nodeId }, signal),
+    enabled: nodeId !== null,
     refetchInterval: (query) =>
       query.state.data?.archives.some((row) => row.state === 'pending' || row.state === 'recording')
         ? 2000
@@ -224,7 +233,13 @@ function ServiceDiagnostics({ nodeId, onNode }: { nodeId: number; onNode: (id: n
           evidence: label('evidence'),
           columns: z
             .record(z.string(), z.string())
-            .parse(t('pages.trafficDiagnostics.columns', { returnObjects: true })),
+            .parse(
+              i18n.getResource(
+                i18n.resolvedLanguage ?? 'en-US',
+                'translation',
+                'pages.trafficDiagnostics.columns',
+              ),
+            ),
           apps: Object.fromEntries(
             [...(summary?.apps ?? []), 'unknown'].map((app) => [app, label(`apps.${app}`)]),
           ) as Record<AppId, string>,
@@ -264,7 +279,7 @@ function ServiceDiagnostics({ nodeId, onNode }: { nodeId: number; onNode: (id: n
   return (
     <Flex vertical gap="middle">
       {failure && (
-        <Alert type="error" showIcon title={failure} closable onClose={() => setFailure('')} />
+        <Alert type="error" showIcon title={failure} closable={{ onClose: () => setFailure('') }} />
       )}
       <Card
         title={label('title')}
@@ -272,6 +287,7 @@ function ServiceDiagnostics({ nodeId, onNode }: { nodeId: number; onNode: (id: n
           <Button
             aria-label={label('refresh')}
             icon={<ReloadOutlined aria-hidden />}
+            disabled={nodeId === null}
             loading={catalog.isFetching}
             onClick={() => void catalog.refetch()}
           />
@@ -283,7 +299,8 @@ function ServiceDiagnostics({ nodeId, onNode }: { nodeId: number; onNode: (id: n
               <Form.Item label={label('service')} style={{ minWidth: 180 }}>
                 <Select
                   aria-label={label('service')}
-                  value={nodeId}
+                  value={nodeId ?? undefined}
+                  placeholder={label('selectService')}
                   options={sourceOptions}
                   disabled={busy}
                   onChange={onNode}
@@ -293,6 +310,7 @@ function ServiceDiagnostics({ nodeId, onNode }: { nodeId: number; onNode: (id: n
                 <Select
                   aria-label={label('client')}
                   value={clientId}
+                  placeholder={label('searchClient')}
                   disabled={busy || !catalog.data?.ready}
                   showSearch={{ filterOption: false, onSearch: setSearch }}
                   loading={clients.isFetching}
@@ -329,63 +347,71 @@ function ServiceDiagnostics({ nodeId, onNode }: { nodeId: number; onNode: (id: n
               </Form.Item>
             </Flex>
           </Form>
+          {nodeId === null && <Alert type="info" showIcon title={label('selectServiceHint')} />}
           {catalog.error && (
-            <Alert type="error" showIcon title={catalog.error.message || label('failed')} />
+            <Alert
+              type="error"
+              showIcon
+              title={label('serviceUnavailable')}
+              description={catalog.error.message}
+            />
           )}
           {catalog.data && !catalog.data.ready && (
             <Alert type="warning" showIcon title={label('coreNeeded')} />
           )}
-          <Table<DiagnosticArchive>
-            size="small"
-            rowKey="id"
-            dataSource={archiveRows}
-            loading={catalog.isLoading}
-            scroll={{ x: 'max-content' }}
-            pagination={{ pageSize: 6, hideOnSinglePage: true }}
-            columns={[
-              { title: label('client'), dataIndex: 'email' },
-              { title: label('localTime'), render: (_, row) => formatTime(row.startedAt) },
-              {
-                title: label('status'),
-                render: (_, row) => (
-                  <Tag color={stateColor[row.state]}>{label(`states.${row.state}`)}</Tag>
-                ),
-              },
-              {
-                title: label('archive'),
-                render: (_, row) => (
-                  <Typography.Text type="secondary">
-                    {(row.bytes / 1024).toFixed(1)} KiB
-                  </Typography.Text>
-                ),
-              },
-              {
-                title: label('action'),
-                render: (_, row) => (
-                  <Space>
-                    <Button
-                      size="small"
-                      disabled={busy || row.bytes === 0}
-                      onClick={() => void open(row)}
-                    >
-                      {label('open')}
-                    </Button>
-                    {['recording', 'pending'].includes(row.state) && (
+          {nodeId !== null && (
+            <Table<DiagnosticArchive>
+              size="small"
+              rowKey="id"
+              dataSource={archiveRows}
+              loading={catalog.isLoading}
+              scroll={{ x: 'max-content' }}
+              pagination={{ pageSize: 6, hideOnSinglePage: true }}
+              columns={[
+                { title: label('client'), dataIndex: 'email' },
+                { title: label('localTime'), render: (_, row) => formatTime(row.startedAt) },
+                {
+                  title: label('status'),
+                  render: (_, row) => (
+                    <Tag color={stateColor[row.state]}>{label(`states.${row.state}`)}</Tag>
+                  ),
+                },
+                {
+                  title: label('archive'),
+                  render: (_, row) => (
+                    <Typography.Text type="secondary">
+                      {(row.bytes / 1024).toFixed(1)} KiB
+                    </Typography.Text>
+                  ),
+                },
+                {
+                  title: label('action'),
+                  render: (_, row) => (
+                    <Space>
                       <Button
                         size="small"
-                        disabled={busy}
-                        onClick={() =>
-                          operation.mutate({ path: `/captures/${row.clientId}/${row.id}/stop` })
-                        }
+                        disabled={busy || row.bytes === 0}
+                        onClick={() => void open(row)}
                       >
-                        {label('stop')}
+                        {label('open')}
                       </Button>
-                    )}
-                  </Space>
-                ),
-              },
-            ]}
-          />
+                      {['recording', 'pending'].includes(row.state) && (
+                        <Button
+                          size="small"
+                          disabled={busy}
+                          onClick={() =>
+                            operation.mutate({ path: `/captures/${row.clientId}/${row.id}/stop` })
+                          }
+                        >
+                          {label('stop')}
+                        </Button>
+                      )}
+                    </Space>
+                  ),
+                },
+              ]}
+            />
+          )}
         </Space>
       </Card>
       {selectedArchive && (

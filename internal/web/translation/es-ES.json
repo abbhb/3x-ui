@@ -2580,6 +2580,10 @@
     "trafficDiagnostics": {
       "title": "Traffic diagnostics",
       "service": "Service",
+      "selectService": "Select a service",
+      "selectServiceHint": "Select the service that handles the connection, then choose the client to diagnose.",
+      "searchClient": "Search by account or client ID",
+      "serviceUnavailable": "This service could not load traffic diagnostics",
       "local": "Local core",
       "client": "Client",
       "duration": "Capture window",

@@ -64,6 +64,14 @@ func TestTrafficDiagnosticsUsesTheSelectedServicesNativeClient(t *testing.T) {
 	if !strings.Contains(list.Body.String(), local.Email) || strings.Contains(list.Body.String(), other.Email) {
 		t.Fatalf("client list escaped local service scope: %s", list.Body)
 	}
+	search := request(http.MethodGet, "/clients?search=%23"+strconv.Itoa(local.Id), "")
+	if !strings.Contains(search.Body.String(), local.Email) {
+		t.Fatalf("search did not find the client by native ID: %s", search.Body)
+	}
+	search = request(http.MethodGet, "/clients?search="+strconv.Itoa(other.Id), "")
+	if strings.Contains(search.Body.String(), other.Email) {
+		t.Fatalf("ID search escaped local service scope: %s", search.Body)
+	}
 	start := func(clientID int) *httptest.ResponseRecorder {
 		return request(http.MethodPost, "/captures/start", `{"clientId":`+strconv.Itoa(clientID)+`,"minutes":30}`)
 	}

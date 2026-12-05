@@ -2580,6 +2580,10 @@
     "trafficDiagnostics": {
       "title": "流量诊断",
       "service": "节点服务",
+      "selectService": "请选择节点服务",
+      "selectServiceHint": "选择线路实际使用的节点服务，再选择要诊断的客户端。",
+      "searchClient": "搜索账号或客户端 ID",
+      "serviceUnavailable": "当前节点无法加载流量诊断",
       "local": "本机内核",
       "client": "客户端账号",
       "duration": "采集时长",

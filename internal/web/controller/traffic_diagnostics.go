@@ -32,7 +32,12 @@ func diagnosticClients(c *gin.Context, clientID int, search string) ([]diagnosti
 		query = query.Where("clients.id = ?", clientID)
 	}
 	if search != "" {
-		query = query.Where("LOWER(clients.email) LIKE ?", "%"+strings.ToLower(search)+"%")
+		pattern := "%" + strings.ToLower(search) + "%"
+		if id, err := strconv.Atoi(strings.TrimPrefix(search, "#")); err == nil && id > 0 {
+			query = query.Where("(clients.id = ? OR LOWER(clients.email) LIKE ?)", id, pattern)
+		} else {
+			query = query.Where("LOWER(clients.email) LIKE ?", pattern)
+		}
 	}
 	err := query.Order("clients.email, clients.id").Limit(50).Scan(&rows).Error
 	return rows, err

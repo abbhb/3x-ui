@@ -2580,6 +2580,10 @@
     "trafficDiagnostics": {
       "title": "流量診斷",
       "service": "節点服務",
+      "selectService": "請選擇節點服務",
+      "selectServiceHint": "選擇線路實際使用的節點服務，再選擇要診斷的用戶端。",
+      "searchClient": "搜尋帳號或用戶端 ID",
+      "serviceUnavailable": "目前節點無法載入流量診斷",
       "local": "本机内核",
       "client": "客戶端帳號",
       "duration": "採集時長",
