@@ -85,7 +85,7 @@
     "vitest": "^5.1.0"
   },
   "overrides": {
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.1",
     "react-copy-to-clipboard": "^5.1.1",
     "react-inspector": "^9.0.0",
     "seroval": "^1.6.8",
@@ -96,7 +96,7 @@
     "swagger-ui-react": {
       "js-yaml": "^4.3.2",
       "brace-expansion": "^5.0.9",
-      "minimatch": "^11.0.3"
+      "minimatch": "^11.0.10"
     },
     "@joshwooding/vite-plugin-react-docgen-typescript": {
       "glob": "^14.0.3"
