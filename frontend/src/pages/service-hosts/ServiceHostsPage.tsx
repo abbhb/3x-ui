@@ -411,6 +411,9 @@ export default function ServiceHostsPage() {
                             <Link to={xrayPageUrl('/routing', service.id)}>
                               {t('menu.routing')}
                             </Link>
+                            <Link to={`/traffic-diagnostics?nodeId=${service.id}`}>
+                              {t('pages.trafficDiagnostics.title')}
+                            </Link>
                           </Space>
                         ),
                       },

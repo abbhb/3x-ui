@@ -1,0 +1,290 @@
+package trafficdiag
+
+import (
+	"context"
+	"errors"
+	"net"
+	"net/netip"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"syscall"
+	"time"
+
+	xnet "github.com/xtls/xray-core/common/net"
+	"github.com/xtls/xray-core/common/session"
+)
+
+type event struct {
+	Version         int    `json:"version"`
+	Event           string `json:"event"`
+	Timestamp       string `json:"timestamp"`
+	CaptureID       string `json:"capture_id"`
+	ClientID        int    `json:"client_id"`
+	Identity        string `json:"identity"`
+	Node            string `json:"node"`
+	RequestID       string `json:"request_id,omitempty"`
+	Source          string `json:"source,omitempty"`
+	Target          string `json:"target,omitempty"`
+	RouteTarget     string `json:"route_target,omitempty"`
+	Network         string `json:"network,omitempty"`
+	Inbound         string `json:"inbound,omitempty"`
+	InboundProtocol string `json:"inbound_protocol,omitempty"`
+	Outbound        string `json:"outbound,omitempty"`
+	Rule            string `json:"rule,omitempty"`
+	Outcome         string `json:"outcome,omitempty"`
+	Error           string `json:"error_kind,omitempty"`
+	DialTarget      string `json:"dial_target,omitempty"`
+	DialNetwork     string `json:"dial_network,omitempty"`
+	DurationMicros  *int64 `json:"duration_us,omitempty"`
+	DatagramBytes   *int   `json:"datagram_bytes,omitempty"`
+	Local           string `json:"local,omitempty"`
+	Remote          string `json:"remote,omitempty"`
+	RemoteFamily    string `json:"remote_family,omitempty"`
+}
+
+type requestKey struct{}
+
+type request struct {
+	capture *capture
+	event   event
+	routed  bool
+}
+
+var sequence atomic.Uint64
+
+func captureFor(ctx context.Context) (*capture, *session.Inbound) {
+	captures := active.Load()
+	if captures == nil || len(*captures) == 0 {
+		return nil, nil
+	}
+	inbound := session.InboundFromContext(ctx)
+	if inbound == nil || inbound.User == nil {
+		return nil, nil
+	}
+	c := (*captures)[inbound.User.Email]
+	if c == nil || c.done.Load() {
+		return nil, nil
+	}
+	return c, inbound
+}
+
+func networkName(network xnet.Network) string {
+	return strings.ToLower(network.String())
+}
+
+func baseEvent(inbound *session.Inbound, target xnet.Destination) event {
+	return event{
+		Network: networkName(target.Network), Target: target.String(),
+		Source: inbound.Source.String(), Inbound: inbound.Tag, InboundProtocol: inbound.Name,
+	}
+}
+
+func BeginRequest(ctx context.Context, routeTarget xnet.Destination) (context.Context, *request) {
+	capture, inbound := captureFor(ctx)
+	if capture == nil || (routeTarget.Network != xnet.Network_TCP && routeTarget.Network != xnet.Network_UDP) {
+		return ctx, nil
+	}
+	target := routeTarget
+	outbounds := session.OutboundsFromContext(ctx)
+	if len(outbounds) > 0 && outbounds[len(outbounds)-1].OriginalTarget.IsValid() {
+		target = outbounds[len(outbounds)-1].OriginalTarget
+	}
+	e := baseEvent(inbound, target)
+	e.Event = "request"
+	e.RequestID = strconv.FormatInt(time.Now().UnixNano(), 10) + "-" + strconv.FormatUint(sequence.Add(1), 10)
+	if route := routeTarget.String(); route != e.Target {
+		e.RouteTarget = route
+	}
+	trace := &request{capture: capture, event: e}
+	return context.WithValue(ctx, requestKey{}, trace), trace
+}
+
+func (r *request) SetRule(tag string) {
+	if r != nil {
+		r.event.Rule = tag
+	}
+}
+
+func (r *request) Route(outbound, outcome string) {
+	if r == nil || r.routed {
+		return
+	}
+	r.routed = true
+	r.event.Outbound, r.event.Outcome = outbound, outcome
+	r.capture.write(r.event)
+}
+
+func OutboundError(ctx context.Context, outbound, kind string) {
+	trace, _ := ctx.Value(requestKey{}).(*request)
+	if trace != nil {
+		e := trace.event
+		e.Event, e.Outbound, e.Outcome, e.Error = "outbound_error", outbound, "failed", kind
+		trace.capture.write(e)
+	}
+}
+
+func Blocked(ctx context.Context, destination xnet.Destination) {
+	trace, _ := ctx.Value(requestKey{}).(*request)
+	if trace != nil {
+		e := trace.event
+		e.Event, e.Outcome, e.Error = "outbound_error", "blocked", "final_rule"
+		e.DialTarget = destination.String()
+		trace.capture.write(e)
+	}
+}
+
+type dial struct {
+	capture *capture
+	event   event
+	started time.Time
+}
+
+func BeginDial(ctx context.Context, target xnet.Destination) *dial {
+	capture, inbound := captureFor(ctx)
+	if capture == nil || (target.Network != xnet.Network_TCP && target.Network != xnet.Network_UDP) {
+		return nil
+	}
+	e := baseEvent(inbound, target)
+	if trace, _ := ctx.Value(requestKey{}).(*request); trace != nil && trace.capture == capture {
+		e = trace.event
+	}
+	outbounds := session.OutboundsFromContext(ctx)
+	if len(outbounds) > 0 {
+		e.Outbound = outbounds[len(outbounds)-1].Tag
+	}
+	e.Event, e.DialTarget, e.DialNetwork = "dial", target.String(), networkName(target.Network)
+	return &dial{capture: capture, event: e, started: time.Now()}
+}
+
+func (d *dial) Finish(conn net.Conn, err error) {
+	if d == nil {
+		return
+	}
+	e := d.event
+	duration := time.Since(d.started).Microseconds()
+	e.DurationMicros = &duration
+	if err != nil {
+		e.Outcome, e.Error = "failed", ErrorKind(err)
+	} else if conn != nil && conn.RemoteAddr() != nil {
+		if !e.setRemote(conn.RemoteAddr()) {
+			return // Virtual pipes do not establish a physical socket.
+		}
+		if addr := conn.LocalAddr(); addr != nil {
+			e.Local = addr.String()
+		}
+		e.Outcome = "socket_opened"
+	} else {
+		return
+	}
+	d.capture.write(e)
+}
+
+func (e *event) setRemote(addr net.Addr) bool {
+	if addr == nil {
+		return false
+	}
+	remote := addr.String()
+	host, _, err := net.SplitHostPort(remote)
+	ip, ipErr := netip.ParseAddr(host)
+	if err != nil || ipErr != nil || ip.IsUnspecified() {
+		return false
+	}
+	e.Remote, e.RemoteFamily = remote, "IPv6"
+	if ip.Unmap().Is4() {
+		e.RemoteFamily = "IPv4"
+	}
+	return true
+}
+
+type udpObservation struct {
+	target  string
+	remote  string
+	outcome string
+	reason  string
+}
+
+// The packet reader and writer each update their own last observation. A
+// destination or outcome change is retained even within one UDP association.
+type UDPFlow struct {
+	trace     *request
+	lastSend  udpObservation
+	lastReply udpObservation
+}
+
+func UDPFor(ctx context.Context) *UDPFlow {
+	trace, _ := ctx.Value(requestKey{}).(*request)
+	if trace == nil || trace.event.Network != "udp" {
+		return nil
+	}
+	return &UDPFlow{trace: trace}
+}
+
+func (u *UDPFlow) Wrote(target xnet.Destination, remote net.Addr, count int, err error) {
+	if u == nil {
+		return
+	}
+	if err != nil {
+		u.Send(target, remote, count, "failed", ErrorKind(err))
+	} else {
+		u.Send(target, remote, count, "sent", "")
+	}
+}
+
+func (u *UDPFlow) Send(target xnet.Destination, remote net.Addr, count int, outcome, reason string) {
+	if u == nil || u.trace.capture.done.Load() {
+		return
+	}
+	e := u.trace.event
+	e.Event, e.Outcome, e.Error = "udp_send", outcome, reason
+	if target.IsValid() {
+		e.Target = target.String()
+	}
+	e.setRemote(remote)
+	observation := udpObservation{e.Target, e.Remote, outcome, reason}
+	if u.lastSend != observation {
+		u.lastSend = observation
+		e.DatagramBytes = &count
+		u.trace.capture.write(e)
+	}
+}
+
+func (u *UDPFlow) Reply(source net.Addr, count int, outcome string) {
+	if u == nil || u.trace.capture.done.Load() {
+		return
+	}
+	e := u.trace.event
+	e.Event, e.Outcome = "udp_reply", outcome
+	e.setRemote(source)
+	observation := udpObservation{e.Target, e.Remote, outcome, ""}
+	if u.lastReply != observation {
+		u.lastReply = observation
+		e.DatagramBytes = &count
+		u.trace.capture.write(e)
+	}
+}
+
+func ErrorKind(err error) string {
+	var dns *net.DNSError
+	var network net.Error
+	switch {
+	case errors.As(err, &dns):
+		if dns.IsTimeout {
+			return "dns_timeout"
+		}
+		return "dns"
+	case errors.Is(err, syscall.ECONNREFUSED):
+		return "connection_refused"
+	case errors.Is(err, syscall.ECONNRESET):
+		return "connection_reset"
+	case errors.Is(err, syscall.ENETUNREACH), errors.Is(err, syscall.EHOSTUNREACH):
+		return "unreachable"
+	case errors.Is(err, context.Canceled):
+		return "canceled"
+	case errors.Is(err, context.DeadlineExceeded), errors.Is(err, syscall.ETIMEDOUT),
+		errors.As(err, &network) && network.Timeout():
+		return "timeout"
+	default:
+		return "other"
+	}
+}

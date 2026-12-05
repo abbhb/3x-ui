@@ -13,6 +13,7 @@ import (
 	"github.com/xtls/xray-core/common/log"
 	"github.com/xtls/xray-core/common/net"
 	"github.com/xtls/xray-core/common/session"
+	"github.com/xtls/xray-core/common/trafficdiag"
 )
 
 var xuiObserverSequence atomic.Uint64
@@ -31,7 +32,9 @@ func init() {
 
 // The original resolver, happy-eyeballs selection and socket creation are unchanged.
 func DialSystem(ctx context.Context, dest net.Destination, sockopt *SocketConfig) (net.Conn, error) {
+	diagnostic := trafficdiag.BeginDial(ctx, dest)
 	conn, err := xuiOriginalDialSystem(ctx, dest, sockopt)
+	diagnostic.Finish(conn, err)
 	if err != nil || conn == nil || !xuiObserverEnabled { return conn, err }
 	inbound := session.InboundFromContext(ctx)
 	if inbound == nil || inbound.User == nil || inbound.User.Email == "" { return conn, err }

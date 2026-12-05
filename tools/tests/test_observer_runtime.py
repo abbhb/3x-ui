@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import ipaddress
 import json
+from datetime import datetime, timedelta, timezone
 import os
 from pathlib import Path
 import socket
@@ -92,7 +93,8 @@ class ObserverRuntimeTests(unittest.TestCase):
 
     def start(self):
         self.process = subprocess.Popen([str(ROOT / "tools/egress/launch.py"), self.binary, "-c", str(self.path)],
-                                        env={**os.environ, "XUI_EGRESS_CONFIG": str(self.policy_path), "XUI_CONNECTION_OBSERVER": "1"},
+                                        env={**os.environ, "XUI_EGRESS_CONFIG": str(self.policy_path), "XUI_CONNECTION_OBSERVER": "1",
+                                             "XUI_TRAFFIC_DIAGNOSTICS_DIR": str(self.root / "diagnostics")},
                                         stdout=self.log, stderr=subprocess.STDOUT)
         for _ in range(150):
             self.assertIsNone(self.process.poll(), "disposable core failed to start")
@@ -144,6 +146,86 @@ class ObserverRuntimeTests(unittest.TestCase):
         with ThreadPoolExecutor(max_workers=2) as pool:
             self.assertTrue(all(b"ip=" in response for response in pool.map(dial, self.users)))
         self.assertEqual({r["user"] for r in self.events(2)}, set(self.users))
+
+    def test_diagnostic_archive_uses_native_email_and_records_udp_evidence(self):
+        address = "127.0.0.1"
+        selected_email = "alice@example.test"
+        selected_uuid = self.users["7.sample"]
+        for inbound in self.config["inbounds"]:
+            inbound["settings"]["clients"][0]["email"] = selected_email
+        self.config["log"]["access"] = "none"
+        self.config["outbounds"][0]["settings"]["finalRules"].append({
+            "action": "allow", "network": "udp", "ip": [address + "/32"],
+        })
+        self.path.write_text(json.dumps(self.config))
+        self.start()
+        capture_id = "a" * 32
+        directory = self.root / "diagnostics" / "91"
+        directory.parent.mkdir(mode=0o700, exist_ok=True)
+        directory.mkdir(mode=0o700)
+        now = datetime.now(timezone.utc)
+        control = {
+            "capture_id": capture_id, "client_id": 91, "identity": selected_email,
+            "node": "fixture", "starts_at": now.isoformat(),
+            "expires_at": (now + timedelta(minutes=1)).isoformat(), "max_bytes": 128 << 20,
+        }
+        control_path = directory / "capture.json"
+        pending = directory / ".start"
+        pending.touch(mode=0o600)
+        pending.write_text(json.dumps(control))
+        pending.replace(control_path)
+        archive = directory / (capture_id + ".jsonl")
+        for _ in range(160):
+            if archive.exists() and "capture_started" in archive.read_text():
+                break
+            time.sleep(.02)
+        else:
+            self.fail("native client capture did not start")
+
+        for credential in self.users.values():
+            self.assertIn(b"ip=", request(address, self.entries[address], credential, address, self.servers[address]))
+        self.stop()
+        self.start()
+        for _ in range(160):
+            if "capture_resumed" in archive.read_text():
+                break
+            time.sleep(.02)
+        else:
+            self.fail("native client capture did not resume")
+        payload = b"not-in-the-archive"
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as echo:
+            echo.bind((address, 0))
+            echo.settimeout(5)
+            target_port = echo.getsockname()[1]
+            header = b"\x00" + uuid.UUID(selected_uuid).bytes + b"\x00\x02"
+            header += target_port.to_bytes(2, "big") + b"\x01" + socket.inet_aton(address)
+            frame = len(payload).to_bytes(2, "big") + payload
+            with socket.create_connection((address, self.entries[address]), timeout=5) as conn:
+                conn.sendall(header + frame)
+                body, remote = echo.recvfrom(4096)
+                self.assertEqual(payload, body)
+                echo.sendto(body, remote)
+                with conn.makefile("rb") as response:
+                    self.assertEqual(b"\x00\x00" + frame, response.read(len(frame) + 2))
+        control["stopped_at"] = datetime.now(timezone.utc).isoformat()
+        changed = directory / ".stop"
+        changed.touch(mode=0o600)
+        changed.write_text(json.dumps(control))
+        changed.replace(control_path)
+        for _ in range(160):
+            text = archive.read_text()
+            if "capture_finished" in text:
+                break
+            time.sleep(.02)
+        else:
+            self.fail("native client capture did not finish")
+        rows = [json.loads(line) for line in text.splitlines()]
+        self.assertEqual({(row["client_id"], row["identity"]) for row in rows}, {(91, selected_email)})
+        self.assertEqual(sorted(row["network"] for row in rows if row["event"] == "request"), ["tcp", "udp"])
+        self.assertTrue(any(row["event"] == "udp_send" and row["outcome"] == "sent" for row in rows))
+        self.assertTrue(any(row["event"] == "udp_reply" and row["outcome"] == "received" for row in rows))
+        self.assertNotIn(payload.decode(), text)
+        self.assertNotIn(selected_uuid, text)
 
     def test_enabled_restart_blocks_every_user_until_reconcile(self):
         self.settings["enabled"] = True

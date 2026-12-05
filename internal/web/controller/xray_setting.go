@@ -46,6 +46,7 @@ func (a *XraySettingController) initRouter(g *gin.RouterGroup) {
 	g.GET("/getDefaultJsonConfig", a.getDefaultXrayConfig)
 	g.GET("/getOutboundsTraffic", a.getOutboundsTraffic)
 	g.GET("/getXrayResult", a.getXrayResult)
+	a.registerTrafficDiagnostics(g)
 
 	g.POST("/", a.getXraySetting)
 	g.POST("/warp/:action", a.warp)

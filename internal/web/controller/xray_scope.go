@@ -7,6 +7,7 @@ import (
 	"mime"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 
@@ -18,6 +19,9 @@ import (
 // dispatchScope extends the existing routes instead of adding a parallel
 // configuration API. Only a session/admin may select a remote registry entry.
 func (a *XraySettingController) dispatchScope(c *gin.Context) {
+	if strings.HasPrefix(relAPIPath(c.FullPath()), "/xray/trafficDiagnostics/") {
+		c.Header("Cache-Control", "private, no-store")
+	}
 	values, present := c.Request.URL.Query()["nodeId"]
 	if !present {
 		c.Next()

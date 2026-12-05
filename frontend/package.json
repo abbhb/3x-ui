@@ -55,6 +55,7 @@
     "react-router": "^8.5.1",
     "swagger-ui-react": "^5.34.1",
     "uplot": "^1.6.32",
+    "write-excel-file": "4.1.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

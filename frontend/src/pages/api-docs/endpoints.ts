@@ -3532,6 +3532,126 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'POST',
+        path: '/panel/api/xray/trafficDiagnostics/captures/start',
+        summary:
+          'Start a time-limited, per-client Xray diagnostic capture for an enabled inbound on the selected service.',
+        params: [
+          {
+            name: 'nodeId',
+            in: 'query',
+            type: 'integer',
+            desc: 'Selected native service. Zero selects the local core.',
+            optional: true,
+          },
+          {
+            name: 'clientId',
+            in: 'body (json)',
+            type: 'integer',
+            desc: 'Native client ID on the selected service.',
+          },
+          {
+            name: 'minutes',
+            in: 'body (json)',
+            type: 'integer',
+            desc: 'Capture window in minutes, from 1 to 60.',
+          },
+        ],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/xray/trafficDiagnostics/clients',
+        summary:
+          'Search client names and numeric IDs attached to enabled authenticated inbounds on the selected service.',
+        params: [
+          {
+            name: 'nodeId',
+            in: 'query',
+            type: 'integer',
+            desc: 'Selected native service.',
+            optional: true,
+          },
+          {
+            name: 'search',
+            in: 'query',
+            type: 'string',
+            desc: 'Client email search.',
+            optional: true,
+          },
+        ],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/xray/trafficDiagnostics/captures',
+        summary:
+          'List local capture archives and report whether the selected core has a diagnostics recorder.',
+        params: [
+          {
+            name: 'nodeId',
+            in: 'query',
+            type: 'integer',
+            desc: 'Selected native service.',
+            optional: true,
+          },
+        ],
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/xray/trafficDiagnostics/captures/:clientId/:id/stop',
+        summary: 'End the selected current capture on its native service.',
+        params: [
+          {
+            name: 'nodeId',
+            in: 'query',
+            type: 'integer',
+            desc: 'Selected native service.',
+            optional: true,
+          },
+          {
+            name: 'clientId',
+            in: 'path',
+            type: 'integer',
+            desc: 'Client ID on the selected service.',
+          },
+          { name: 'id', in: 'path', type: 'string', desc: 'Capture ID.' },
+        ],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/xray/trafficDiagnostics/captures/:clientId/:id',
+        summary: 'Read a bounded page of traffic evidence from a selected capture snapshot.',
+        params: [
+          {
+            name: 'nodeId',
+            in: 'query',
+            type: 'integer',
+            desc: 'Selected native service.',
+            optional: true,
+          },
+          {
+            name: 'clientId',
+            in: 'path',
+            type: 'integer',
+            desc: 'Client ID on the selected service.',
+          },
+          { name: 'id', in: 'path', type: 'string', desc: 'Capture ID.' },
+          {
+            name: 'offset',
+            in: 'query',
+            type: 'integer',
+            desc: 'Byte cursor returned by the previous page.',
+            optional: true,
+          },
+          {
+            name: 'end',
+            in: 'query',
+            type: 'integer',
+            desc: 'Snapshot byte length from the catalog.',
+            optional: true,
+          },
+        ],
+      },
+      {
+        method: 'POST',
         path: '/panel/api/xray/update',
         summary:
           'Save the Xray JSON config template and optionally the outbound test URL. Both are sent as form fields.',
