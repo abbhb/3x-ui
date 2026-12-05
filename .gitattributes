@@ -1,3 +1,5 @@
 # LF in every checkout, Windows included: format-check and tests that parse repo
 # files compare bytes, so a CRLF working copy fails them.
 * text=auto eol=lf
+# Unified diffs prefix tab-indented and blank context lines with a space.
+tools/connection_observer/traffic.patch whitespace=-space-before-tab,-blank-at-eol

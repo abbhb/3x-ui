@@ -20,6 +20,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/config"
 	"github.com/mhsanaei/3x-ui/v3/internal/hostops"
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
+	"github.com/mhsanaei/3x-ui/v3/internal/trafficdiag"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
 )
 
@@ -40,6 +41,11 @@ func GetBinaryPath() string {
 // GetConfigPath returns the path to the Xray configuration file in the binary folder.
 func GetConfigPath() string {
 	return config.GetBinFolderPath() + "/config.json"
+}
+
+func GetTrafficDiagnosticsPath() string {
+	root, _ := filepath.Abs(filepath.Join(config.GetDBFolderPath(), trafficdiag.Directory))
+	return root
 }
 
 // GetGeositePath returns the path to the geosite data file used by Xray.
@@ -685,6 +691,7 @@ func (p *process) Start() (err error) {
 	}
 
 	cmd := coreStartCommand(context.Background(), GetBinaryPath(), configPath)
+	cmd.Env = append(cmd.Environ(), trafficdiag.EnvDir+"="+GetTrafficDiagnosticsPath())
 	cmd.Stdout = p.logWriter
 	cmd.Stderr = p.logWriter
 

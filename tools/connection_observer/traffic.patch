@@ -1,0 +1,225 @@
+diff --git a/app/dispatcher/default.go b/app/dispatcher/default.go
+index cae9735..e64efd9 100644
+--- a/app/dispatcher/default.go
++++ b/app/dispatcher/default.go
+@@ -13,6 +13,7 @@ import (
+ 	"github.com/xtls/xray-core/common/net"
+ 	"github.com/xtls/xray-core/common/protocol"
+ 	"github.com/xtls/xray-core/common/session"
++	"github.com/xtls/xray-core/common/trafficdiag"
+ 	"github.com/xtls/xray-core/core"
+ 	"github.com/xtls/xray-core/features/dns"
+ 	"github.com/xtls/xray-core/features/outbound"
+@@ -432,6 +433,8 @@ func sniffer(ctx context.Context, cReader *cachedReader, metadataOnly bool, netw
+ }
+ 
+ func (d *DefaultDispatcher) routedDispatch(ctx context.Context, link *transport.Link, destination net.Destination) {
++	ctx, diagnostic := trafficdiag.BeginRequest(ctx, destination)
++	defer diagnostic.Route("", "no_outbound")
+ 	outbounds := session.OutboundsFromContext(ctx)
+ 	ob := outbounds[len(outbounds)-1]
+ 
+@@ -455,6 +458,7 @@ func (d *DefaultDispatcher) routedDispatch(ctx context.Context, link *transport.
+ 	} else if d.router != nil {
+ 		if route, err := d.router.PickRoute(routingLink); err == nil {
+ 			outTag := route.GetOutboundTag()
++			diagnostic.SetRule(route.GetRuleTag())
+ 			if h := d.ohm.GetHandler(outTag); h != nil {
+ 				isPickRoute = 2
+ 				if route.GetRuleTag() == "" {
+@@ -489,6 +493,7 @@ func (d *DefaultDispatcher) routedDispatch(ctx context.Context, link *transport.
+ 	}
+ 
+ 	ob.Tag = handler.Tag()
++	diagnostic.Route(ob.Tag, "routed")
+ 	if accessMessage := log.AccessMessageFromContext(ctx); accessMessage != nil {
+ 		if tag := handler.Tag(); tag != "" {
+ 			if inTag == "" {
+diff --git a/app/proxyman/outbound/handler.go b/app/proxyman/outbound/handler.go
+index 4c3b16a..aadef47 100644
+--- a/app/proxyman/outbound/handler.go
++++ b/app/proxyman/outbound/handler.go
+@@ -17,6 +17,7 @@ import (
+ 	"github.com/xtls/xray-core/common/net"
+ 	"github.com/xtls/xray-core/common/serial"
+ 	"github.com/xtls/xray-core/common/session"
++	"github.com/xtls/xray-core/common/trafficdiag"
+ 	"github.com/xtls/xray-core/core"
+ 	"github.com/xtls/xray-core/features/outbound"
+ 	"github.com/xtls/xray-core/features/policy"
+@@ -186,6 +187,7 @@ func (h *Handler) Dispatch(ctx context.Context, link *transport.Link) {
+ 		}
+ 		ips, err := internet.LookupForIP(ob.Target.Address.Domain(), strategy, nil)
+ 		if err != nil {
++			trafficdiag.OutboundError(ctx, h.tag, "dns")
+ 			errors.LogInfoInner(ctx, err, "failed to resolve ip for target ", ob.Target.Address.Domain())
+ 			if h.senderSettings.TargetStrategy.ForceIP() {
+ 				err := errors.New("failed to resolve ip for target ", ob.Target.Address.Domain()).Base(err)
+@@ -205,8 +207,12 @@ func (h *Handler) Dispatch(ctx context.Context, link *transport.Link) {
+ 		link.Writer = &buf.EndpointOverrideWriter{Writer: link.Writer, Dest: ob.Target.Address, OriginalDest: ob.OriginalTarget.Address}
+ 	}
+ 	if h.mux != nil {
+-		test := func(err error) {
++		test := func(err error, kind string) {
+ 			if err != nil {
++				if kind == "" {
++					kind = trafficdiag.ErrorKind(errors.Cause(err))
++				}
++				trafficdiag.OutboundError(ctx, h.tag, kind)
+ 				err := errors.New("failed to process mux outbound traffic").Base(err)
+ 				session.SubmitOutboundErrorToOriginator(ctx, err)
+ 				errors.LogInfo(ctx, err.Error())
+@@ -217,7 +223,7 @@ func (h *Handler) Dispatch(ctx context.Context, link *transport.Link) {
+ 		if ob.Target.Network == net.Network_UDP && ob.Target.Port == 443 {
+ 			switch h.udp443 {
+ 			case "reject":
+-				test(errors.New("XUDP rejected UDP/443 traffic"))
++				test(errors.New("XUDP rejected UDP/443 traffic"), "xudp_udp_443_rejected")
+ 				return
+ 			case "skip":
+ 				goto out
+@@ -227,11 +233,11 @@ func (h *Handler) Dispatch(ctx context.Context, link *transport.Link) {
+ 			if !h.xudp.Enabled {
+ 				goto out
+ 			}
+-			test(h.xudp.Dispatch(ctx, link))
++			test(h.xudp.Dispatch(ctx, link), "")
+ 			return
+ 		}
+ 		if h.mux.Enabled {
+-			test(h.mux.Dispatch(ctx, link))
++			test(h.mux.Dispatch(ctx, link), "")
+ 			return
+ 		}
+ 	}
+@@ -245,6 +251,7 @@ out:
+ 		}
+ 	}
+ 	if err != nil {
++		trafficdiag.OutboundError(ctx, h.tag, trafficdiag.ErrorKind(errC))
+ 		// Ensure outbound ray is properly closed.
+ 		err := errors.New("failed to process outbound traffic").Base(err)
+ 		session.SubmitOutboundErrorToOriginator(ctx, err)
+diff --git a/proxy/freedom/freedom.go b/proxy/freedom/freedom.go
+index 6215647..2cd2d52 100644
+--- a/proxy/freedom/freedom.go
++++ b/proxy/freedom/freedom.go
+@@ -22,6 +22,7 @@ import (
+ 	"github.com/xtls/xray-core/common/session"
+ 	"github.com/xtls/xray-core/common/signal"
+ 	"github.com/xtls/xray-core/common/task"
++	"github.com/xtls/xray-core/common/trafficdiag"
+ 	"github.com/xtls/xray-core/common/utils"
+ 	"github.com/xtls/xray-core/core"
+ 	"github.com/xtls/xray-core/features/policy"
+@@ -249,6 +250,7 @@ func (r *FinalRule) log(ctx context.Context, msg ...interface{}) {
+ }
+ 
+ func (h *Handler) blackhole(ctx context.Context, input buf.Reader, output buf.Writer, rule *FinalRule, dest *net.Destination) error {
++	trafficdiag.Blocked(ctx, *dest)
+ 	delay := rule.blockDuration()
+ 	rule.log(ctx, "target blocked by a finalrule: ", *dest, ", blackholing connection for ", delay)
+ 	defer common.Close(output)
+@@ -414,6 +416,7 @@ func (h *Handler) Process(ctx context.Context, link *transport.Link, dialer inte
+ 		}
+ 	}, plcy.Timeouts.ConnectionIdle)
+ 
++	udpDiagnostic := trafficdiag.UDPFor(ctx)
+ 	requestDone := func() error {
+ 		defer timer.SetTimeout(plcy.Timeouts.DownlinkOnly)
+ 
+@@ -431,6 +434,9 @@ func (h *Handler) Process(ctx context.Context, link *transport.Link, dialer inte
+ 			}
+ 		} else {
+ 			writer = NewPacketWriter(conn, h, defaultRule, UDPOverride, destination, outGateway)
++			if packetWriter, ok := writer.(*PacketWriter); ok {
++				packetWriter.diagnostic = udpDiagnostic
++			}
+ 			if h.config.Noises != nil {
+ 				errors.LogDebug(ctx, "NOISE", h.config.Noises)
+ 				writer = &NoisePacketWriter{
+@@ -466,6 +472,9 @@ func (h *Handler) Process(ctx context.Context, link *transport.Link, dialer inte
+ 			reader = buf.NewReader(conn)
+ 		} else {
+ 			reader = NewPacketReader(conn, h, defaultRule, UDPOverride, destination)
++			if packetReader, ok := reader.(*PacketReader); ok {
++				packetReader.diagnostic = udpDiagnostic
++			}
+ 		}
+ 		if err := buf.Copy(reader, output, buf.UpdateActivity(timer)); err != nil {
+ 			return errors.New("failed to process response").Base(err)
+@@ -521,6 +530,7 @@ type PacketReader struct {
+ 	IsOverridden      bool
+ 	InitUnchangedAddr net.Address
+ 	InitChangedAddr   net.Address
++	diagnostic        *trafficdiag.UDPFlow
+ }
+ 
+ func (r *PacketReader) ReadMultiBuffer() (buf.MultiBuffer, error) {
+@@ -535,8 +545,10 @@ func (r *PacketReader) ReadMultiBuffer() (buf.MultiBuffer, error) {
+ 		udpAddr := d.(*net.UDPAddr)
+ 		sourceAddr := net.IPAddress(udpAddr.IP)
+ 		if rule := r.Handler.matchFinalRule(net.Network_UDP, sourceAddr, net.Port(udpAddr.Port), r.DefaultRule); rule != nil && rule.action == RuleAction_Block {
++			r.diagnostic.Reply(udpAddr, n, "blocked")
+ 			continue
+ 		}
++		r.diagnostic.Reply(udpAddr, n, "received")
+ 		b.Resize(0, int32(n))
+ 
+ 		// if udp dest addr is changed, we are unable to get the correct src addr
+@@ -595,6 +607,7 @@ type PacketWriter struct {
+ 	*Handler
+ 	DefaultRule *FinalRule
+ 	UDPOverride net.Destination
++	diagnostic  *trafficdiag.UDPFlow
+ 
+ 	// Dest of udp packets might be a domain, we will resolve them to IP
+ 	// But resolver will return a random one if the domain has many IPs
+@@ -614,6 +627,7 @@ func (w *PacketWriter) WriteMultiBuffer(mb buf.MultiBuffer) error {
+ 		var n int
+ 		var err error
+ 		if b.UDP != nil {
++			original := *b.UDP
+ 			if w.UDPOverride.Address != nil {
+ 				b.UDP.Address = w.UDPOverride.Address
+ 			}
+@@ -630,6 +644,7 @@ func (w *PacketWriter) WriteMultiBuffer(mb buf.MultiBuffer) error {
+ 						if err != nil {
+ 							// drop packet if resolve failed when forceIP
+ 							if strategy.ForceIP() {
++								w.diagnostic.Send(original, nil, 0, "failed", "dns")
+ 								b.Release()
+ 								continue
+ 							}
+@@ -641,6 +656,7 @@ func (w *PacketWriter) WriteMultiBuffer(mb buf.MultiBuffer) error {
+ 					if shouldUseSystemResolver {
+ 						udpAddr, err := net.ResolveUDPAddr("udp", b.UDP.NetAddr())
+ 						if err != nil {
++							w.diagnostic.Send(original, nil, 0, "failed", trafficdiag.ErrorKind(err))
+ 							b.Release()
+ 							continue
+ 						} else {
+@@ -653,17 +669,23 @@ func (w *PacketWriter) WriteMultiBuffer(mb buf.MultiBuffer) error {
+ 				}
+ 			}
+ 			if rule := w.matchFinalRule(net.Network_UDP, b.UDP.Address, b.UDP.Port, w.DefaultRule); rule != nil && rule.action == RuleAction_Block {
++				w.diagnostic.Send(original, b.UDP.RawNetAddr(), 0, "blocked", "final_rule")
+ 				b.Release()
+ 				continue
+ 			}
+ 			destAddr := b.UDP.RawNetAddr()
+ 			if destAddr == nil {
++				w.diagnostic.Send(original, nil, 0, "failed", "invalid_target")
+ 				b.Release()
+ 				continue
+ 			}
+ 			n, err = w.PacketConnWrapper.WriteTo(b.Bytes(), destAddr)
++			w.diagnostic.Wrote(original, destAddr, n, err)
+ 		} else {
+ 			n, err = w.PacketConnWrapper.Write(b.Bytes())
++			if w.diagnostic != nil {
++				w.diagnostic.Wrote(net.Destination{}, w.PacketConnWrapper.RemoteAddr(), n, err)
++			}
+ 		}
+ 		b.Release()
+ 		if err != nil {

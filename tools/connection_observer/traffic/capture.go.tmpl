@@ -1,0 +1,219 @@
+package trafficdiag
+
+import (
+	"bytes"
+	"encoding/json"
+	"log"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+const (
+	timestampFormat = "2006-01-02T15:04:05.000000000Z"
+	finishReserve   = 2048
+)
+
+var active atomic.Pointer[map[string]*capture]
+
+type capture struct {
+	Control
+	mu   sync.Mutex
+	file *os.File
+	size int64
+	done atomic.Bool
+}
+
+func init() {
+	if len(os.Args) < 2 || (os.Args[1] != "run" && os.Args[1] != "-c" && os.Args[1] != "-config") {
+		return
+	}
+	for _, arg := range os.Args[2:] {
+		flag := strings.TrimLeft(arg, "-")
+		if flag == "test" || strings.HasPrefix(flag, "test=") {
+			return
+		}
+	}
+	dir := os.Getenv(EnvDir)
+	if filepath.IsAbs(dir) {
+		go watch(dir)
+	}
+}
+
+func watch(dir string) {
+	ticker := time.NewTicker(time.Second)
+	defer ticker.Stop()
+	var lock *os.File
+	current := map[string]*capture{}
+	for {
+		if lock == nil {
+			lock, _ = ClaimRecorder(dir)
+			if lock != nil {
+				defer lock.Close()
+			}
+		}
+		if lock != nil {
+			current = refresh(dir, current, time.Now())
+		}
+		<-ticker.C
+	}
+}
+
+func refresh(dir string, previous map[string]*capture, now time.Time) map[string]*capture {
+	entries, _ := os.ReadDir(dir)
+	next := make(map[string]*capture)
+	for _, entry := range entries {
+		userDir := filepath.Join(dir, entry.Name())
+		clientID, err := strconv.Atoi(entry.Name())
+		if !entry.IsDir() || err != nil || clientID <= 0 || strconv.Itoa(clientID) != entry.Name() {
+			continue
+		}
+		spec, err := ReadControl(dir, clientID)
+		if err != nil {
+			continue
+		}
+		old := previous[spec.Identity]
+		if !spec.StoppedAt.IsZero() || !now.Before(spec.End) {
+			if old != nil && old.ID == spec.ID {
+				reason := "expired"
+				if !spec.StoppedAt.IsZero() {
+					reason = "stopped"
+				}
+				old.finish(reason)
+			}
+			continue
+		}
+		if now.Before(spec.Start) {
+			continue
+		}
+		if old != nil && old.ID == spec.ID {
+			next[spec.Identity] = old
+		} else if writer := openCapture(userDir, spec); writer != nil {
+			next[spec.Identity] = writer
+		}
+	}
+	active.Store(&next)
+	for identity, old := range previous {
+		if next[identity] != old {
+			old.finish("control_removed")
+		}
+	}
+	return next
+}
+
+func openCapture(dir string, spec Control) *capture {
+	path := filepath.Join(dir, spec.ID+".jsonl")
+	if _, err := os.Lstat(path); !os.IsNotExist(err) && !private(path, 0) {
+		return nil
+	}
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR|os.O_APPEND, 0600)
+	if err != nil {
+		return nil
+	}
+	info, err := file.Stat()
+	if err != nil {
+		file.Close()
+		return nil
+	}
+	c := &capture{Control: spec, file: file, size: info.Size()}
+	start := "capture_started"
+	if c.size > 0 {
+		// Recover a partially written line without replaying or overwriting
+		// complete records. Terminal captures stay closed after a restart.
+		tail := make([]byte, min(c.size, 2*MaxLine))
+		if _, err := file.ReadAt(tail, c.size-int64(len(tail))); err != nil {
+			file.Close()
+			return nil
+		}
+		lastNewline := bytes.LastIndexByte(tail, '\n')
+		if lastNewline != len(tail)-1 {
+			if lastNewline < 0 && c.size > int64(len(tail)) {
+				file.Close()
+				return nil
+			}
+			c.size -= int64(len(tail) - lastNewline - 1)
+			if file.Truncate(c.size) != nil {
+				file.Close()
+				return nil
+			}
+		}
+		if lastNewline >= 0 {
+			last := tail[bytes.LastIndexByte(tail[:lastNewline], '\n')+1 : lastNewline]
+			var record event
+			if json.Unmarshal(last, &record) == nil && record.Event == "capture_finished" {
+				file.Close()
+				c.file = nil
+				c.done.Store(true)
+				return c
+			}
+		}
+		start = "capture_resumed"
+	}
+	c.write(event{Event: start})
+	return c
+}
+
+func (c *capture) encode(e event, now time.Time) []byte {
+	e.Version, e.CaptureID = 1, c.ID
+	e.ClientID = c.ClientID
+	e.Identity, e.Node = c.Identity, c.Node
+	e.Timestamp = now.UTC().Format(timestampFormat)
+	data, _ := json.Marshal(e)
+	return append(data, '\n')
+}
+
+func (c *capture) append(data []byte) error {
+	n, err := c.file.Write(data)
+	if err != nil {
+		if n > 0 {
+			_ = c.file.Truncate(c.size)
+		}
+		return err
+	}
+	c.size += int64(n)
+	return nil
+}
+
+func (c *capture) write(e event) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	now := time.Now()
+	if c.file == nil || !now.Before(c.End) {
+		return
+	}
+	data := c.encode(e, now)
+	if len(data) > MaxLine {
+		c.closeFile("record_too_large")
+		return
+	}
+	if c.size+int64(len(data)) > c.MaxBytes-finishReserve {
+		c.closeFile("size_limit")
+		return
+	}
+	if c.append(data) != nil {
+		c.closeFile("write_error")
+	}
+}
+
+func (c *capture) finish(reason string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.file != nil {
+		c.closeFile(reason)
+	}
+}
+
+func (c *capture) closeFile(reason string) {
+	c.done.Store(true)
+	err := c.append(c.encode(event{Event: "capture_finished", Outcome: reason}, time.Now()))
+	syncErr := c.file.Sync()
+	closeErr := c.file.Close()
+	c.file = nil
+	if reason == "write_error" || err != nil || syncErr != nil || closeErr != nil {
+		log.Printf("3x-ui traffic diagnostics could not write capture %s", c.ID)
+	}
+}

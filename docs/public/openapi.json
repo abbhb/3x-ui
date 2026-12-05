@@ -22567,6 +22567,348 @@
         }
       }
     },
+    "/panel/api/xray/trafficDiagnostics/captures/start": {
+      "post": {
+        "tags": [
+          "Xray Settings"
+        ],
+        "summary": "Start a time-limited, per-client Xray diagnostic capture for an enabled inbound on the selected service.",
+        "operationId": "post_panel_api_xray_trafficDiagnostics_captures_start",
+        "parameters": [
+          {
+            "name": "nodeId",
+            "in": "query",
+            "required": false,
+            "description": "Selected native service. Zero selects the local core.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "nodeId",
+            "in": "query",
+            "required": false,
+            "description": "0 is the panel service. A positive enabled node ID dispatches to that node using its node-admin token. Restricted node tokens cannot dispatch further.",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "clientId": {
+                    "type": "integer",
+                    "description": "Native client ID on the selected service."
+                  },
+                  "minutes": {
+                    "type": "integer",
+                    "description": "Capture window in minutes, from 1 to 60."
+                  }
+                },
+                "required": [
+                  "clientId",
+                  "minutes"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/xray/trafficDiagnostics/clients": {
+      "get": {
+        "tags": [
+          "Xray Settings"
+        ],
+        "summary": "Search client names and numeric IDs attached to enabled authenticated inbounds on the selected service.",
+        "operationId": "get_panel_api_xray_trafficDiagnostics_clients",
+        "parameters": [
+          {
+            "name": "nodeId",
+            "in": "query",
+            "required": false,
+            "description": "Selected native service.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Client email search.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "nodeId",
+            "in": "query",
+            "required": false,
+            "description": "0 is the panel service. A positive enabled node ID dispatches to that node using its node-admin token. Restricted node tokens cannot dispatch further.",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/xray/trafficDiagnostics/captures": {
+      "get": {
+        "tags": [
+          "Xray Settings"
+        ],
+        "summary": "List local capture archives and report whether the selected core has a diagnostics recorder.",
+        "operationId": "get_panel_api_xray_trafficDiagnostics_captures",
+        "parameters": [
+          {
+            "name": "nodeId",
+            "in": "query",
+            "required": false,
+            "description": "Selected native service.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "nodeId",
+            "in": "query",
+            "required": false,
+            "description": "0 is the panel service. A positive enabled node ID dispatches to that node using its node-admin token. Restricted node tokens cannot dispatch further.",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/xray/trafficDiagnostics/captures/{clientId}/{id}/stop": {
+      "post": {
+        "tags": [
+          "Xray Settings"
+        ],
+        "summary": "End the selected current capture on its native service.",
+        "operationId": "post_panel_api_xray_trafficDiagnostics_captures_clientId_id_stop",
+        "parameters": [
+          {
+            "name": "nodeId",
+            "in": "query",
+            "required": false,
+            "description": "Selected native service.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "clientId",
+            "in": "path",
+            "required": true,
+            "description": "Client ID on the selected service.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Capture ID.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "nodeId",
+            "in": "query",
+            "required": false,
+            "description": "0 is the panel service. A positive enabled node ID dispatches to that node using its node-admin token. Restricted node tokens cannot dispatch further.",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/xray/trafficDiagnostics/captures/{clientId}/{id}": {
+      "get": {
+        "tags": [
+          "Xray Settings"
+        ],
+        "summary": "Read a bounded page of traffic evidence from a selected capture snapshot.",
+        "operationId": "get_panel_api_xray_trafficDiagnostics_captures_clientId_id",
+        "parameters": [
+          {
+            "name": "nodeId",
+            "in": "query",
+            "required": false,
+            "description": "Selected native service.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "clientId",
+            "in": "path",
+            "required": true,
+            "description": "Client ID on the selected service.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Capture ID.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Byte cursor returned by the previous page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "description": "Snapshot byte length from the catalog.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "nodeId",
+            "in": "query",
+            "required": false,
+            "description": "0 is the panel service. A positive enabled node ID dispatches to that node using its node-admin token. Restricted node tokens cannot dispatch further.",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/xray/update": {
       "post": {
         "tags": [

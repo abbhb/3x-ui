@@ -8,6 +8,7 @@ import {
   CrownOutlined,
   DashboardOutlined,
   ExportOutlined,
+  FileSearchOutlined,
   GlobalOutlined,
   ImportOutlined,
   SettingOutlined,
@@ -25,6 +26,9 @@ const GroupsPage = lazy(() => import('@/pages/groups/GroupsPage'));
 const NodesPage = lazy(() => import('@/pages/nodes/NodesPage'));
 const HostsPage = lazy(() => import('@/pages/hosts/HostsPage'));
 const ServiceHostsPage = lazy(() => import('@/pages/service-hosts/ServiceHostsPage'));
+const TrafficDiagnosticsPage = lazy(
+  () => import('@/pages/traffic-diagnostics/TrafficDiagnosticsPage'),
+);
 const CommercePage = lazy(() => import('@/pages/commerce/CommercePage'));
 const SettingsPage = lazy(() => import('@/pages/settings/SettingsPage'));
 const XrayPage = lazy(() => import('@/pages/xray/XrayPage'));
@@ -104,6 +108,13 @@ export const PANEL_ROUTES: PanelRoute[] = [
     titleKey: 'menu.serviceHosts',
     icon: CloudServerOutlined,
     component: ServiceHostsPage,
+  },
+  {
+    group: 'management',
+    path: '/traffic-diagnostics',
+    titleKey: 'pages.trafficDiagnostics.title',
+    icon: FileSearchOutlined,
+    component: TrafficDiagnosticsPage,
   },
   {
     group: 'management',

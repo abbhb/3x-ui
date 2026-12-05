@@ -34,6 +34,24 @@ _openapi:
         for startup errors or runtime warnings.
       url: '#return-the-most-recent-xray-process-stdoutstderr-output-useful-to-check-for-startup-errors-or-runtime-warnings'
     - depth: 2
+      title: Start a time-limited, per-client Xray diagnostic capture for an enabled
+        inbound on the selected service.
+      url: '#start-a-time-limited-per-client-xray-diagnostic-capture-for-an-enabled-inbound-on-the-selected-service'
+    - depth: 2
+      title: Search client names and numeric IDs attached to enabled authenticated
+        inbounds on the selected service.
+      url: '#search-client-names-and-numeric-ids-attached-to-enabled-authenticated-inbounds-on-the-selected-service'
+    - depth: 2
+      title: List local capture archives and report whether the selected core has a
+        diagnostics recorder.
+      url: '#list-local-capture-archives-and-report-whether-the-selected-core-has-a-diagnostics-recorder'
+    - depth: 2
+      title: End the selected current capture on its native service.
+      url: '#end-the-selected-current-capture-on-its-native-service'
+    - depth: 2
+      title: Read a bounded page of traffic evidence from a selected capture snapshot.
+      url: '#read-a-bounded-page-of-traffic-evidence-from-a-selected-capture-snapshot'
+    - depth: 2
       title: Save the Xray JSON config template and optionally the outbound test URL.
         Both are sent as form fields.
       url: '#save-the-xray-json-config-template-and-optionally-the-outbound-test-url-both-are-sent-as-form-fields'
@@ -149,6 +167,20 @@ _openapi:
       - content: Return the most recent Xray process stdout/stderr output. Useful to
           check for startup errors or runtime warnings.
         id: return-the-most-recent-xray-process-stdoutstderr-output-useful-to-check-for-startup-errors-or-runtime-warnings
+      - content: Start a time-limited, per-client Xray diagnostic capture for an enabled
+          inbound on the selected service.
+        id: start-a-time-limited-per-client-xray-diagnostic-capture-for-an-enabled-inbound-on-the-selected-service
+      - content: Search client names and numeric IDs attached to enabled authenticated
+          inbounds on the selected service.
+        id: search-client-names-and-numeric-ids-attached-to-enabled-authenticated-inbounds-on-the-selected-service
+      - content: List local capture archives and report whether the selected core has a
+          diagnostics recorder.
+        id: list-local-capture-archives-and-report-whether-the-selected-core-has-a-diagnostics-recorder
+      - content: End the selected current capture on its native service.
+        id: end-the-selected-current-capture-on-its-native-service
+      - content: Read a bounded page of traffic evidence from a selected capture
+          snapshot.
+        id: read-a-bounded-page-of-traffic-evidence-from-a-selected-capture-snapshot
       - content: Save the Xray JSON config template and optionally the outbound test
           URL. Both are sent as form fields.
         id: save-the-xray-json-config-template-and-optionally-the-outbound-test-url-both-are-sent-as-form-fields
@@ -242,7 +274,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/xray/ipv6Pool","method":"get"},{"path":"/panel/api/xray/ipv6Pool","method":"post"},{"path":"/panel/api/xray/ipv6Pool/allocate","method":"post"},{"path":"/panel/api/xray/","method":"post"},{"path":"/panel/api/xray/getDefaultJsonConfig","method":"get"},{"path":"/panel/api/xray/getOutboundsTraffic","method":"get"},{"path":"/panel/api/xray/getXrayResult","method":"get"},{"path":"/panel/api/xray/update","method":"post"},{"path":"/panel/api/xray/warp/{action}","method":"post"},{"path":"/panel/api/xray/nord/{action}","method":"post"},{"path":"/panel/api/xray/pia/{action}","method":"post"},{"path":"/panel/api/xray/resetOutboundsTraffic","method":"post"},{"path":"/panel/api/xray/testOutbound","method":"post"},{"path":"/panel/api/xray/testOutbounds","method":"post"},{"path":"/panel/api/xray/balancerStatus","method":"post"},{"path":"/panel/api/xray/balancerOverride","method":"post"},{"path":"/panel/api/xray/routeTest","method":"post"},{"path":"/panel/api/xray/geodata/files","method":"get"},{"path":"/panel/api/xray/geodata/categories","method":"get"},{"path":"/panel/api/xray/geodata/entries","method":"get"},{"path":"/panel/api/xray/geodata/validate","method":"post"},{"path":"/panel/api/xray/outbound-subs","method":"get"},{"path":"/panel/api/xray/outbound-subs","method":"post"},{"path":"/panel/api/xray/outbound-subs/{id}","method":"post"},{"path":"/panel/api/xray/outbound-subs/{id}","method":"delete"},{"path":"/panel/api/xray/outbound-subs/{id}/del","method":"post"},{"path":"/panel/api/xray/outbound-subs/{id}/refresh","method":"post"},{"path":"/panel/api/xray/outbound-subs/{id}/move","method":"post"},{"path":"/panel/api/xray/outbound-subs/parse","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/xray/ipv6Pool","method":"get"},{"path":"/panel/api/xray/ipv6Pool","method":"post"},{"path":"/panel/api/xray/ipv6Pool/allocate","method":"post"},{"path":"/panel/api/xray/","method":"post"},{"path":"/panel/api/xray/getDefaultJsonConfig","method":"get"},{"path":"/panel/api/xray/getOutboundsTraffic","method":"get"},{"path":"/panel/api/xray/getXrayResult","method":"get"},{"path":"/panel/api/xray/trafficDiagnostics/captures/start","method":"post"},{"path":"/panel/api/xray/trafficDiagnostics/clients","method":"get"},{"path":"/panel/api/xray/trafficDiagnostics/captures","method":"get"},{"path":"/panel/api/xray/trafficDiagnostics/captures/{clientId}/{id}/stop","method":"post"},{"path":"/panel/api/xray/trafficDiagnostics/captures/{clientId}/{id}","method":"get"},{"path":"/panel/api/xray/update","method":"post"},{"path":"/panel/api/xray/warp/{action}","method":"post"},{"path":"/panel/api/xray/nord/{action}","method":"post"},{"path":"/panel/api/xray/pia/{action}","method":"post"},{"path":"/panel/api/xray/resetOutboundsTraffic","method":"post"},{"path":"/panel/api/xray/testOutbound","method":"post"},{"path":"/panel/api/xray/testOutbounds","method":"post"},{"path":"/panel/api/xray/balancerStatus","method":"post"},{"path":"/panel/api/xray/balancerOverride","method":"post"},{"path":"/panel/api/xray/routeTest","method":"post"},{"path":"/panel/api/xray/geodata/files","method":"get"},{"path":"/panel/api/xray/geodata/categories","method":"get"},{"path":"/panel/api/xray/geodata/entries","method":"get"},{"path":"/panel/api/xray/geodata/validate","method":"post"},{"path":"/panel/api/xray/outbound-subs","method":"get"},{"path":"/panel/api/xray/outbound-subs","method":"post"},{"path":"/panel/api/xray/outbound-subs/{id}","method":"post"},{"path":"/panel/api/xray/outbound-subs/{id}","method":"delete"},{"path":"/panel/api/xray/outbound-subs/{id}/del","method":"post"},{"path":"/panel/api/xray/outbound-subs/{id}/refresh","method":"post"},{"path":"/panel/api/xray/outbound-subs/{id}/move","method":"post"},{"path":"/panel/api/xray/outbound-subs/parse","method":"post"}]} showTitle />
     </>
   );
 }

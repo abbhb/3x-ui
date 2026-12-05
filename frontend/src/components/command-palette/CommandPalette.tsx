@@ -80,6 +80,7 @@ export const PALETTE_KEYWORDS: Record<string, string[]> = {
   '/groups': ['groups', 'tags', 'batch'],
   '/nodes': ['nodes', 'servers', 'cluster', 'remote nodes'],
   '/service-hosts': ['machines', 'hosts', 'connections', 'ipv6', 'egress'],
+  '/traffic-diagnostics': ['diagnostics', 'capture', 'qq', 'tun', 'excel', '流量', '诊断', '采集'],
   '/hosts': ['hosts', 'sni', 'domains'],
   '/outbound': ['outbounds', 'freedom', 'blackhole', 'socks', 'http', 'warp', 'nord', 'pia'],
   '/routing': ['routing', 'rules', 'geoip', 'geosite', 'direct', 'block'],
