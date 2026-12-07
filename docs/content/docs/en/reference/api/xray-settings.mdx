@@ -52,6 +52,21 @@ _openapi:
       title: Read a bounded page of traffic evidence from a selected capture snapshot.
       url: '#read-a-bounded-page-of-traffic-evidence-from-a-selected-capture-snapshot'
     - depth: 2
+      title: Read the selected service’s persistent sampling rate, recorder heartbeat
+        and archive limits.
+      url: '#read-the-selected-services-persistent-sampling-rate-recorder-heartbeat-and-archive-limits'
+    - depth: 2
+      title: Set the service-wide sample percentage for new authenticated connections.
+        The policy has no expiration.
+      url: '#set-the-service-wide-sample-percentage-for-new-authenticated-connections-the-policy-has-no-expiration'
+    - depth: 2
+      title: List sealed, compressed sampling archives on the selected service.
+      url: '#list-sealed-compressed-sampling-archives-on-the-selected-service'
+    - depth: 2
+      title: Read one compressed NDJSON segment. The JSON envelope contains the gzip
+        bytes as base64.
+      url: '#read-one-compressed-ndjson-segment-the-json-envelope-contains-the-gzip-bytes-as-base64'
+    - depth: 2
       title: Save the Xray JSON config template and optionally the outbound test URL.
         Both are sent as form fields.
       url: '#save-the-xray-json-config-template-and-optionally-the-outbound-test-url-both-are-sent-as-form-fields'
@@ -181,6 +196,17 @@ _openapi:
       - content: Read a bounded page of traffic evidence from a selected capture
           snapshot.
         id: read-a-bounded-page-of-traffic-evidence-from-a-selected-capture-snapshot
+      - content: Read the selected service’s persistent sampling rate, recorder
+          heartbeat and archive limits.
+        id: read-the-selected-services-persistent-sampling-rate-recorder-heartbeat-and-archive-limits
+      - content: Set the service-wide sample percentage for new authenticated
+          connections. The policy has no expiration.
+        id: set-the-service-wide-sample-percentage-for-new-authenticated-connections-the-policy-has-no-expiration
+      - content: List sealed, compressed sampling archives on the selected service.
+        id: list-sealed-compressed-sampling-archives-on-the-selected-service
+      - content: Read one compressed NDJSON segment. The JSON envelope contains the gzip
+          bytes as base64.
+        id: read-one-compressed-ndjson-segment-the-json-envelope-contains-the-gzip-bytes-as-base64
       - content: Save the Xray JSON config template and optionally the outbound test
           URL. Both are sent as form fields.
         id: save-the-xray-json-config-template-and-optionally-the-outbound-test-url-both-are-sent-as-form-fields
