@@ -2578,6 +2578,28 @@
       "yourBrandText": "Coloque sua empresa diante de milhares de administradores de servidores que abrem o 3X-UI todos os dias."
     },
     "trafficDiagnostics": {
+        "mode": "Modo de captura",
+        "manualCapture": "Captura temporária",
+        "sampling": {
+          "title": "Amostragem contínua",
+          "unavailable": "Não foi possível carregar a amostragem",
+          "coverage": "Contas elegíveis",
+          "rate": "Taxa de amostragem (%)",
+          "running": "Amostragem ativa",
+          "disabled": "Em pausa",
+          "pending": "Aplicando a política",
+          "save": "Salvar taxa",
+          "enable": "Ativar amostragem",
+          "pause": "Pausar amostragem",
+          "coreNeeded": "Este serviço precisa de um núcleo Xray compatível com amostragem.",
+          "archiveError": "O gravador relatou um erro de arquivamento.",
+          "dropped": "Eventos descartados",
+          "retention": "Os limites por nó são {days} dias, {mib} MiB e {files} arquivos. Os arquivos são fechados aproximadamente a cada minuto.",
+          "allClients": "Todas as contas arquivadas",
+          "closedAt": "Horário do arquivamento (local)",
+          "download": "Baixar gzip",
+          "downloadFailed": "Não foi possível baixar o arquivo compactado"
+        },
       "title": "Traffic diagnostics",
       "service": "Service",
       "selectService": "Select a service",

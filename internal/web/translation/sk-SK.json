@@ -2578,6 +2578,28 @@
       "yourBrandText": "Predstavte svoju spoločnosť tisícom správcov serverov, ktorí denne otvárajú 3X-UI."
     },
     "trafficDiagnostics": {
+        "mode": "Režim záznamu",
+        "manualCapture": "Časovo obmedzený záznam",
+        "sampling": {
+          "title": "Priebežný odber vzoriek",
+          "unavailable": "Nepodarilo sa načítať odber vzoriek",
+          "coverage": "Oprávnené účty",
+          "rate": "Miera odberu vzoriek (%)",
+          "running": "Odber vzoriek je aktívny",
+          "disabled": "Pozastavené",
+          "pending": "Uplatňuje sa politika",
+          "save": "Uložiť mieru",
+          "enable": "Zapnúť odber vzoriek",
+          "pause": "Pozastaviť odber vzoriek",
+          "coreNeeded": "Táto služba vyžaduje jadro Xray s podporou odberu vzoriek.",
+          "archiveError": "Záznamník nahlásil chybu archivácie.",
+          "dropped": "Zahodené udalosti",
+          "retention": "Limity na uzol sú {days} dní, {mib} MiB a {files} archívov. Archívy sa uzatvárajú približne raz za minútu.",
+          "allClients": "Všetky archivované účty",
+          "closedAt": "Čas archivácie (miestny)",
+          "download": "Stiahnuť gzip",
+          "downloadFailed": "Nepodarilo sa stiahnuť komprimovaný archív"
+        },
       "title": "Traffic diagnostics",
       "service": "Service",
       "selectService": "Select a service",

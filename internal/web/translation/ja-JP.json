@@ -2578,6 +2578,28 @@
       "yourBrandText": "毎日 3X-UI を開く何千人ものサーバー管理者に御社をアピールできます。"
     },
     "trafficDiagnostics": {
+        "mode": "キャプチャモード",
+        "manualCapture": "時間指定キャプチャ",
+        "sampling": {
+          "title": "継続サンプリング",
+          "unavailable": "サンプリング設定を読み込めませんでした",
+          "coverage": "対象アカウント",
+          "rate": "サンプリング率（%）",
+          "running": "サンプリング中",
+          "disabled": "一時停止中",
+          "pending": "ポリシーを適用中",
+          "save": "サンプリング率を保存",
+          "enable": "サンプリングを有効にする",
+          "pause": "サンプリングを一時停止",
+          "coreNeeded": "このサービスには、サンプリング対応の Xray コアが必要です。",
+          "archiveError": "記録処理でアーカイブエラーが発生しました。",
+          "dropped": "破棄されたイベント",
+          "retention": "ノードごとの上限は {days} 日間、{mib} MiB、{files} 個です。アーカイブは約 1 分ごとに確定します。",
+          "allClients": "アーカイブ済みの全アカウント",
+          "closedAt": "アーカイブ時刻（ローカル）",
+          "download": "gzip をダウンロード",
+          "downloadFailed": "圧縮アーカイブをダウンロードできませんでした"
+        },
       "title": "Traffic diagnostics",
       "service": "Service",
       "selectService": "Select a service",

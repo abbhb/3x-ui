@@ -2578,6 +2578,28 @@
       "yourBrandText": "Tampilkan perusahaan Anda kepada ribuan admin server yang membuka 3X-UI setiap hari."
     },
     "trafficDiagnostics": {
+        "mode": "Mode perekaman",
+        "manualCapture": "Perekaman berbatas waktu",
+        "sampling": {
+          "title": "Pengambilan sampel berkelanjutan",
+          "unavailable": "Gagal memuat pengambilan sampel",
+          "coverage": "Akun yang memenuhi syarat",
+          "rate": "Laju pengambilan sampel (%)",
+          "running": "Pengambilan sampel aktif",
+          "disabled": "Dijeda",
+          "pending": "Menerapkan kebijakan",
+          "save": "Simpan laju",
+          "enable": "Aktifkan pengambilan sampel",
+          "pause": "Jeda pengambilan sampel",
+          "coreNeeded": "Layanan ini memerlukan inti Xray yang mendukung pengambilan sampel.",
+          "archiveError": "Perekam melaporkan kesalahan saat mengarsipkan.",
+          "dropped": "Peristiwa yang dibuang",
+          "retention": "Batas per node adalah {days} hari, {mib} MiB, dan {files} arsip. Arsip ditutup kira-kira setiap menit.",
+          "allClients": "Semua akun yang diarsipkan",
+          "closedAt": "Waktu pengarsipan (lokal)",
+          "download": "Unduh gzip",
+          "downloadFailed": "Gagal mengunduh arsip terkompresi"
+        },
       "title": "Traffic diagnostics",
       "service": "Service",
       "selectService": "Select a service",
