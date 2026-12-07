@@ -13,7 +13,9 @@ import {
   Flex,
   Form,
   Input,
+  InputNumber,
   Layout,
+  Segmented,
   Select,
   Space,
   Table,
@@ -21,7 +23,7 @@ import {
   Typography,
 } from 'antd';
 import { DownloadOutlined, ReloadOutlined } from '@ant-design/icons';
-import dayjs from 'dayjs';
+import dayjs, { type Dayjs } from 'dayjs';
 import { z } from 'zod';
 
 import AppSidebar from '@/layouts/AppSidebar';
@@ -31,7 +33,12 @@ import { useNodesQuery } from '@/api/queries/useNodesQuery';
 import {
   DiagnosticCatalogSchema,
   DiagnosticClientsSchema,
+  SamplingStateSchema,
+  SampleArchiveBodySchema,
+  SampleArchivesSchema,
+  sampleGzipBytes,
   type DiagnosticArchive,
+  type SampleArchive,
 } from '@/schemas/traffic-diagnostics';
 import { HttpUtil } from '@/utils';
 import {
@@ -50,6 +57,7 @@ import type { WorkerResults } from './archive.worker';
 import { useTrafficWorker } from './useTrafficWorker';
 
 const api = '/panel/api/xray/trafficDiagnostics';
+type CaptureMode = 'manual' | 'sampling';
 const stateColor: Record<string, string> = {
   recording: 'processing',
   pending: 'processing',
@@ -123,6 +131,7 @@ function ServiceDiagnostics({
     nodeId === 0
       ? label('local')
       : nodes.find((node) => node.id === nodeId)?.name || String(nodeId);
+  const [mode, setMode] = useState<CaptureMode>('manual');
   const [search, setSearch] = useState('');
   const [clientId, setClientId] = useState<number>();
   const [minutes, setMinutes] = useState(30);
@@ -151,7 +160,7 @@ function ServiceDiagnostics({
   const catalog = useQuery({
     queryKey: ['trafficDiagnostics', 'captures', nodeId],
     queryFn: ({ signal }) => read('/captures', DiagnosticCatalogSchema, { nodeId }, signal),
-    enabled: nodeId !== null,
+    enabled: nodeId !== null && mode === 'manual',
     refetchInterval: (query) =>
       query.state.data?.archives.some((row) => row.state === 'pending' || row.state === 'recording')
         ? 2000
@@ -161,7 +170,7 @@ function ServiceDiagnostics({
     queryKey: ['trafficDiagnostics', 'clients', nodeId, deferredSearch],
     queryFn: ({ signal }) =>
       read('/clients', DiagnosticClientsSchema, { nodeId, search: deferredSearch }, signal),
-    enabled: catalog.data?.ready === true,
+    enabled: nodeId !== null && (mode === 'sampling' || catalog.data?.ready === true),
   });
   const operation = useMutation({
     mutationFn: async (action: { path: string; body?: object }) => {
@@ -199,7 +208,7 @@ function ServiceDiagnostics({
     setPage(0);
   }
 
-  async function open(archive: DiagnosticArchive) {
+  async function open(archive: DiagnosticArchive, compressed = false) {
     setLoading(true);
     setFailure('');
     setSummary(undefined);
@@ -209,9 +218,14 @@ function ServiceDiagnostics({
     setPage(0);
     try {
       const data = await call('load', {
-        url: withBasePath(`${api}/captures/${archive.clientId}/${archive.id}?nodeId=${nodeId}`),
+        url: withBasePath(
+          compressed
+            ? `${api}/sampling/archives/${archive.id}?nodeId=${nodeId}`
+            : `${api}/captures/${archive.clientId}/${archive.id}?nodeId=${nodeId}`,
+        ),
         node: nodeName,
         bytes: archive.bytes,
+        compressed,
       });
       setGap(data.gap || data.summary.interrupted > 0);
       setSummary(data.summary);
@@ -287,7 +301,8 @@ function ServiceDiagnostics({
           <Button
             aria-label={label('refresh')}
             icon={<ReloadOutlined aria-hidden />}
-            disabled={nodeId === null}
+            disabled={nodeId === null || mode === 'sampling'}
+            style={mode === 'sampling' ? { display: 'none' } : undefined}
             loading={catalog.isFetching}
             onClick={() => void catalog.refetch()}
           />
@@ -306,49 +321,91 @@ function ServiceDiagnostics({
                   onChange={onNode}
                 />
               </Form.Item>
-              <Form.Item label={label('client')} style={{ minWidth: 218 }}>
-                <Select
-                  aria-label={label('client')}
-                  value={clientId}
-                  placeholder={label('searchClient')}
-                  disabled={busy || !catalog.data?.ready}
-                  showSearch={{ filterOption: false, onSearch: setSearch }}
-                  loading={clients.isFetching}
-                  options={clients.data?.map((client) => ({
-                    value: client.id,
-                    label: client.email,
-                  }))}
-                  onChange={setClientId}
-                />
-              </Form.Item>
-              <Form.Item label={label('duration')} style={{ minWidth: 132 }}>
-                <Select
-                  aria-label={label('duration')}
-                  value={minutes}
-                  onChange={setMinutes}
-                  disabled={busy}
-                  options={[10, 15, 30, 60].map((value) => ({
-                    value,
-                    label: t('pages.trafficDiagnostics.minutes', { value }),
-                  }))}
-                />
-              </Form.Item>
               <Form.Item>
-                <Button
-                  type="primary"
-                  disabled={busy || !clientId || !catalog.data?.ready}
-                  onClick={() => {
+                <Segmented<CaptureMode>
+                  aria-label={label('mode')}
+                  value={mode}
+                  disabled={busy}
+                  options={[
+                    { value: 'manual', label: label('manualCapture') },
+                    { value: 'sampling', label: label('sampling.title') },
+                  ]}
+                  onChange={(value) => {
+                    setMode(value);
+                    setSelectedArchive(undefined);
+                    setSummary(undefined);
                     setFailure('');
-                    operation.mutate({ path: '/captures/start', body: { clientId, minutes } });
                   }}
-                >
-                  {label('start')}
-                </Button>
+                />
               </Form.Item>
+              {mode === 'manual' && (
+                <>
+                  <Form.Item label={label('client')} style={{ minWidth: 218 }}>
+                    <Select
+                      aria-label={label('client')}
+                      value={clientId}
+                      placeholder={label('searchClient')}
+                      disabled={busy || !catalog.data?.ready}
+                      showSearch={{ filterOption: false, onSearch: setSearch }}
+                      loading={clients.isFetching}
+                      options={clients.data?.map((client) => ({
+                        value: client.id,
+                        label: client.email,
+                      }))}
+                      onChange={setClientId}
+                    />
+                  </Form.Item>
+                  <Form.Item label={label('duration')} style={{ minWidth: 132 }}>
+                    <Select
+                      aria-label={label('duration')}
+                      value={minutes}
+                      onChange={setMinutes}
+                      disabled={busy}
+                      options={[10, 15, 30, 60].map((value) => ({
+                        value,
+                        label: t('pages.trafficDiagnostics.minutes', { value }),
+                      }))}
+                    />
+                  </Form.Item>
+                  <Form.Item>
+                    <Button
+                      type="primary"
+                      disabled={busy || !clientId || !catalog.data?.ready}
+                      onClick={() => {
+                        setFailure('');
+                        operation.mutate({ path: '/captures/start', body: { clientId, minutes } });
+                      }}
+                    >
+                      {label('start')}
+                    </Button>
+                  </Form.Item>
+                </>
+              )}
             </Flex>
           </Form>
+          {mode === 'sampling' && nodeId !== null && (
+            <SamplingArchives
+              nodeId={nodeId}
+              busy={busy}
+              names={new Map(clients.data?.map(({ id, email }) => [id, email]))}
+              onOpen={(row, email) =>
+                void open(
+                  {
+                    id: row.id,
+                    clientId: row.clientId,
+                    email,
+                    node: nodeName,
+                    startedAt: row.closedAt,
+                    state: 'archived',
+                    bytes: row.bytes,
+                  },
+                  true,
+                )
+              }
+            />
+          )}
           {nodeId === null && <Alert type="info" showIcon title={label('selectServiceHint')} />}
-          {catalog.error && (
+          {mode === 'manual' && catalog.error && (
             <Alert
               type="error"
               showIcon
@@ -356,10 +413,10 @@ function ServiceDiagnostics({
               description={catalog.error.message}
             />
           )}
-          {catalog.data && !catalog.data.ready && (
+          {mode === 'manual' && catalog.data && !catalog.data.ready && (
             <Alert type="warning" showIcon title={label('coreNeeded')} />
           )}
-          {nodeId !== null && (
+          {mode === 'manual' && nodeId !== null && (
             <Table<DiagnosticArchive>
               size="small"
               rowKey="id"
@@ -656,6 +713,218 @@ function ServiceDiagnostics({
           </Space>
         )}
       </Drawer>
+    </Flex>
+  );
+}
+
+function SamplingArchives({
+  nodeId,
+  busy,
+  names,
+  onOpen,
+}: {
+  nodeId: number;
+  busy: boolean;
+  names: Map<number, string>;
+  onOpen: (archive: SampleArchive, email: string) => void;
+}) {
+  const { t } = useTranslation();
+  const label = (key: string) => t(`pages.trafficDiagnostics.sampling.${key}`);
+  const common = (key: string) => t(`pages.trafficDiagnostics.${key}`);
+  const [inputRate, setInputRate] = useState<number>();
+  const [client, setClient] = useState<number>();
+  const [archiveDays, setArchiveDays] = useState<[Dayjs | null, Dayjs | null] | null>(null);
+  const [error, setError] = useState('');
+  const [downloading, setDownloading] = useState<string>();
+  const state = useQuery({
+    queryKey: ['trafficDiagnostics', 'sampling', nodeId],
+    queryFn: ({ signal }) => read('/sampling/', SamplingStateSchema, { nodeId }, signal),
+    refetchInterval: 5000,
+  });
+  const catalog = useQuery({
+    queryKey: ['trafficDiagnostics', 'sampling-archives', nodeId],
+    queryFn: ({ signal }) => read('/sampling/archives', SampleArchivesSchema, { nodeId }, signal),
+    refetchInterval: 15000,
+  });
+  const update = useMutation({
+    mutationFn: async (rate: number) => {
+      const reply = await HttpUtil.post(
+        `${api}/sampling/?nodeId=${nodeId}`,
+        { rate },
+        {
+          headers: { 'Content-Type': 'application/json' },
+          silent: true,
+        },
+      );
+      if (!reply.success) throw new Error(reply.msg);
+    },
+    onSuccess: () => {
+      setInputRate(undefined);
+      void state.refetch();
+    },
+  });
+  const clientName = (id: number) => names.get(id) || `#${id}`;
+  const archives = catalog.data || [];
+  const from = archiveDays?.[0]?.startOf('day');
+  const to = archiveDays?.[1]?.endOf('day');
+  const rate = inputRate ?? (state.data?.rate || 100);
+  const configured = Boolean(state.data?.rate);
+  const applying = state.data?.runtime ? state.data.runtime.rate !== state.data.rate : configured;
+  const running = configured && !applying;
+  const stateText = applying ? 'pending' : running ? 'running' : 'disabled';
+
+  async function downloadSample(row: SampleArchive) {
+    setError('');
+    setDownloading(row.id);
+    try {
+      const reply = await read(
+        `/sampling/archives/${row.id}`,
+        SampleArchiveBodySchema,
+        { nodeId },
+        new AbortController().signal,
+      );
+      download(
+        new Blob([sampleGzipBytes(reply.gzip)], { type: 'application/gzip' }),
+        `3x-ui-traffic-${row.id}.ndjson.gz`,
+      );
+    } catch {
+      setError(label('downloadFailed'));
+    } finally {
+      setDownloading(undefined);
+    }
+  }
+
+  return (
+    <Flex vertical gap="middle">
+      {[state.error, catalog.error, update.error].find(Boolean) && (
+        <Alert
+          type="error"
+          showIcon
+          title={label('unavailable')}
+          description={(state.error || catalog.error || update.error)?.message}
+        />
+      )}
+      {error && <Alert type="error" showIcon title={error} />}
+      {state.data && (
+        <Flex gap="small" align="center" wrap>
+          <Tag color={running ? 'success' : configured ? 'processing' : 'default'}>
+            {label(stateText)}
+          </Tag>
+          <Typography.Text>
+            {label('coverage')} {state.data.clients}
+          </Typography.Text>
+          <Typography.Text>{label('rate')}</Typography.Text>
+          <InputNumber
+            aria-label={label('rate')}
+            min={1}
+            max={100}
+            precision={0}
+            value={rate}
+            suffix="%"
+            disabled={busy || update.isPending}
+            onChange={(value) => setInputRate(value ?? undefined)}
+          />
+          <Button
+            type="primary"
+            loading={update.isPending}
+            disabled={busy || !state.data.runtime}
+            onClick={() => update.mutate(rate)}
+          >
+            {label(configured ? 'save' : 'enable')}
+          </Button>
+          {configured && (
+            <Button disabled={busy || update.isPending} onClick={() => update.mutate(0)}>
+              {label('pause')}
+            </Button>
+          )}
+        </Flex>
+      )}
+      {state.data && !state.data.runtime && (
+        <Alert showIcon type="warning" title={label('coreNeeded')} />
+      )}
+      {state.data?.runtime?.error && (
+        <Alert showIcon type="warning" title={label('archiveError')} />
+      )}
+      {state.data && (
+        <Typography.Text type="secondary">
+          {t('pages.trafficDiagnostics.sampling.retention', {
+            days: state.data.retentionDays,
+            mib: state.data.diskBytes / 1024 ** 2,
+            files: state.data.archiveLimit,
+          })}
+          {Boolean(state.data.runtime?.dropped) &&
+            ` · ${label('dropped')} ${state.data.runtime?.dropped}`}
+        </Typography.Text>
+      )}
+      <Flex gap="small" align="center" wrap>
+        <Select<number>
+          allowClear
+          showSearch
+          optionFilterProp="label"
+          aria-label={common('client')}
+          placeholder={label('allClients')}
+          value={client}
+          onChange={setClient}
+          style={{ minWidth: 200 }}
+          options={[...new Set(archives.map((row) => row.clientId))].map((id) => ({
+            value: id,
+            label: clientName(id),
+          }))}
+        />
+        <DatePicker.RangePicker
+          aria-label={common('range')}
+          value={archiveDays}
+          onChange={setArchiveDays}
+        />
+        <Button
+          aria-label={common('refresh')}
+          icon={<ReloadOutlined aria-hidden />}
+          loading={catalog.isFetching}
+          onClick={() => void catalog.refetch()}
+        />
+      </Flex>
+      <Table<SampleArchive>
+        size="small"
+        rowKey="id"
+        dataSource={archives.filter((row) => {
+          const closed = dayjs(row.closedAt);
+          return (
+            (!client || row.clientId === client) &&
+            (!from || !closed.isBefore(from)) &&
+            (!to || !closed.isAfter(to))
+          );
+        })}
+        loading={catalog.isLoading}
+        scroll={{ x: 'max-content' }}
+        pagination={{ pageSize: 8, hideOnSinglePage: true }}
+        columns={[
+          { title: common('client'), render: (_, row) => clientName(row.clientId) },
+          { title: label('closedAt'), render: (_, row) => formatTime(row.closedAt) },
+          { title: common('archive'), render: (_, row) => `${(row.bytes / 1024).toFixed(1)} KiB` },
+          {
+            title: common('action'),
+            render: (_, row) => (
+              <Space>
+                <Button
+                  size="small"
+                  disabled={busy}
+                  onClick={() => onOpen(row, clientName(row.clientId))}
+                >
+                  {common('open')}
+                </Button>
+                <Button
+                  size="small"
+                  loading={downloading === row.id}
+                  disabled={Boolean(downloading)}
+                  onClick={() => void downloadSample(row)}
+                >
+                  {label('download')}
+                </Button>
+              </Space>
+            ),
+          },
+        ]}
+      />
     </Flex>
   );
 }

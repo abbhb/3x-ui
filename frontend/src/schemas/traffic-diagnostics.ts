@@ -67,3 +67,39 @@ export const TrafficEventSchema = z.object({
   remote_family: z.string().optional(),
 });
 export type TrafficEvent = z.infer<typeof TrafficEventSchema>;
+
+export const SamplingStateSchema = z.object({
+  rate: z.number().int().min(0).max(100),
+  clients: z.number().int().nonnegative(),
+  retentionDays: z.number().int().positive(),
+  diskBytes: z.number().int().positive(),
+  archiveLimit: z.number().int().positive(),
+  runtime: z
+    .object({
+      updatedAt: z.iso.datetime(),
+      rate: z.number().int().min(0).max(100),
+      archived: z.number().int().nonnegative(),
+      dropped: z.number().int().nonnegative(),
+      error: z.string().optional(),
+    })
+    .nullable(),
+});
+
+export const SampleArchiveSchema = z.object({
+  id: z.string().regex(/^\d{13}-[1-9]\d*-[0-9a-f]{32}$/),
+  clientId: z.number().int().positive(),
+  closedAt: z.iso.datetime(),
+  bytes: z.number().int().positive(),
+});
+export type SampleArchive = z.infer<typeof SampleArchiveSchema>;
+export const SampleArchivesSchema = z.array(SampleArchiveSchema);
+export const SampleArchiveBodySchema = z.object({
+  gzip: z
+    .string()
+    .min(1)
+    .max(400 * 1024),
+});
+
+export function sampleGzipBytes(base64: string): Uint8Array<ArrayBuffer> {
+  return Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
+}

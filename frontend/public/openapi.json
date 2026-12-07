@@ -22909,6 +22909,245 @@
         }
       }
     },
+    "/panel/api/xray/trafficDiagnostics/sampling/": {
+      "get": {
+        "tags": [
+          "Xray Settings"
+        ],
+        "summary": "Read the selected service’s persistent sampling rate, recorder heartbeat and archive limits.",
+        "operationId": "get_panel_api_xray_trafficDiagnostics_sampling",
+        "parameters": [
+          {
+            "name": "nodeId",
+            "in": "query",
+            "required": false,
+            "description": "Selected native service.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "nodeId",
+            "in": "query",
+            "required": false,
+            "description": "0 is the panel service. A positive enabled node ID dispatches to that node using its node-admin token. Restricted node tokens cannot dispatch further.",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Xray Settings"
+        ],
+        "summary": "Set the service-wide sample percentage for new authenticated connections. The policy has no expiration.",
+        "operationId": "post_panel_api_xray_trafficDiagnostics_sampling",
+        "parameters": [
+          {
+            "name": "nodeId",
+            "in": "query",
+            "required": false,
+            "description": "Selected native service.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "nodeId",
+            "in": "query",
+            "required": false,
+            "description": "0 is the panel service. A positive enabled node ID dispatches to that node using its node-admin token. Restricted node tokens cannot dispatch further.",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rate": {
+                    "type": "integer",
+                    "description": "A percentage from 1 to 100, or 0 to pause."
+                  }
+                },
+                "required": [
+                  "rate"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/xray/trafficDiagnostics/sampling/archives": {
+      "get": {
+        "tags": [
+          "Xray Settings"
+        ],
+        "summary": "List sealed, compressed sampling archives on the selected service.",
+        "operationId": "get_panel_api_xray_trafficDiagnostics_sampling_archives",
+        "parameters": [
+          {
+            "name": "nodeId",
+            "in": "query",
+            "required": false,
+            "description": "Selected native service.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "clientId",
+            "in": "query",
+            "required": false,
+            "description": "Filter by native client ID.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "nodeId",
+            "in": "query",
+            "required": false,
+            "description": "0 is the panel service. A positive enabled node ID dispatches to that node using its node-admin token. Restricted node tokens cannot dispatch further.",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/xray/trafficDiagnostics/sampling/archives/{id}": {
+      "get": {
+        "tags": [
+          "Xray Settings"
+        ],
+        "summary": "Read one compressed NDJSON segment. The JSON envelope contains the gzip bytes as base64.",
+        "operationId": "get_panel_api_xray_trafficDiagnostics_sampling_archives_id",
+        "parameters": [
+          {
+            "name": "nodeId",
+            "in": "query",
+            "required": false,
+            "description": "Selected native service.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Archive ID returned by the sampling catalog.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "nodeId",
+            "in": "query",
+            "required": false,
+            "description": "0 is the panel service. A positive enabled node ID dispatches to that node using its node-admin token. Restricted node tokens cannot dispatch further.",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/xray/update": {
       "post": {
         "tags": [
