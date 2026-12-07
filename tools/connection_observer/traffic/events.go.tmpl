@@ -45,28 +45,40 @@ type event struct {
 
 type requestKey struct{}
 
+type eventSinks struct {
+	manual *capture
+	sample sampleTarget
+}
+
+func (s eventSinks) active() bool {
+	return (s.manual != nil && !s.manual.done.Load()) || s.sample.owner != nil
+}
+
+func (s eventSinks) write(record event) {
+	if s.manual != nil {
+		s.manual.write(record)
+	}
+	s.sample.write(record)
+}
+
 type request struct {
-	capture *capture
-	event   event
-	routed  bool
+	sinks  eventSinks
+	event  event
+	routed bool
 }
 
 var sequence atomic.Uint64
 
-func captureFor(ctx context.Context) (*capture, *session.Inbound) {
+func captureFor(inbound *session.Inbound) *capture {
 	captures := active.Load()
-	if captures == nil || len(*captures) == 0 {
-		return nil, nil
-	}
-	inbound := session.InboundFromContext(ctx)
-	if inbound == nil || inbound.User == nil {
-		return nil, nil
+	if captures == nil || inbound == nil || inbound.User == nil {
+		return nil
 	}
 	c := (*captures)[inbound.User.Email]
-	if c == nil || c.done.Load() {
-		return nil, nil
+	if c != nil && !c.done.Load() {
+		return c
 	}
-	return c, inbound
+	return nil
 }
 
 func networkName(network xnet.Network) string {
@@ -81,8 +93,12 @@ func baseEvent(inbound *session.Inbound, target xnet.Destination) event {
 }
 
 func BeginRequest(ctx context.Context, routeTarget xnet.Destination) (context.Context, *request) {
-	capture, inbound := captureFor(ctx)
-	if capture == nil || (routeTarget.Network != xnet.Network_TCP && routeTarget.Network != xnet.Network_UDP) {
+	inbound := session.InboundFromContext(ctx)
+	if inbound == nil || inbound.User == nil || (routeTarget.Network != xnet.Network_TCP && routeTarget.Network != xnet.Network_UDP) {
+		return ctx, nil
+	}
+	sinks := eventSinks{manual: captureFor(inbound), sample: sampleFor(inbound.User.Email)}
+	if !sinks.active() {
 		return ctx, nil
 	}
 	target := routeTarget
@@ -96,7 +112,7 @@ func BeginRequest(ctx context.Context, routeTarget xnet.Destination) (context.Co
 	if route := routeTarget.String(); route != e.Target {
 		e.RouteTarget = route
 	}
-	trace := &request{capture: capture, event: e}
+	trace := &request{sinks: sinks, event: e}
 	return context.WithValue(ctx, requestKey{}, trace), trace
 }
 
@@ -112,7 +128,7 @@ func (r *request) Route(outbound, outcome string) {
 	}
 	r.routed = true
 	r.event.Outbound, r.event.Outcome = outbound, outcome
-	r.capture.write(r.event)
+	r.sinks.write(r.event)
 }
 
 func OutboundError(ctx context.Context, outbound, kind string) {
@@ -120,7 +136,7 @@ func OutboundError(ctx context.Context, outbound, kind string) {
 	if trace != nil {
 		e := trace.event
 		e.Event, e.Outbound, e.Outcome, e.Error = "outbound_error", outbound, "failed", kind
-		trace.capture.write(e)
+		trace.sinks.write(e)
 	}
 }
 
@@ -130,31 +146,38 @@ func Blocked(ctx context.Context, destination xnet.Destination) {
 		e := trace.event
 		e.Event, e.Outcome, e.Error = "outbound_error", "blocked", "final_rule"
 		e.DialTarget = destination.String()
-		trace.capture.write(e)
+		trace.sinks.write(e)
 	}
 }
 
 type dial struct {
-	capture *capture
+	sinks   eventSinks
 	event   event
 	started time.Time
 }
 
 func BeginDial(ctx context.Context, target xnet.Destination) *dial {
-	capture, inbound := captureFor(ctx)
-	if capture == nil || (target.Network != xnet.Network_TCP && target.Network != xnet.Network_UDP) {
+	inbound := session.InboundFromContext(ctx)
+	if inbound == nil || (target.Network != xnet.Network_TCP && target.Network != xnet.Network_UDP) {
 		return nil
 	}
+	manual := captureFor(inbound)
+	sinks := eventSinks{manual: manual}
 	e := baseEvent(inbound, target)
-	if trace, _ := ctx.Value(requestKey{}).(*request); trace != nil && trace.capture == capture {
+	if trace, _ := ctx.Value(requestKey{}).(*request); trace != nil &&
+		(trace.sinks.manual == manual || trace.sinks.sample.owner != nil) {
+		sinks.sample = trace.sinks.sample
 		e = trace.event
+	}
+	if !sinks.active() {
+		return nil
 	}
 	outbounds := session.OutboundsFromContext(ctx)
 	if len(outbounds) > 0 {
 		e.Outbound = outbounds[len(outbounds)-1].Tag
 	}
 	e.Event, e.DialTarget, e.DialNetwork = "dial", target.String(), networkName(target.Network)
-	return &dial{capture: capture, event: e, started: time.Now()}
+	return &dial{sinks: sinks, event: e, started: time.Now()}
 }
 
 func (d *dial) Finish(conn net.Conn, err error) {
@@ -177,7 +200,7 @@ func (d *dial) Finish(conn net.Conn, err error) {
 	} else {
 		return
 	}
-	d.capture.write(e)
+	d.sinks.write(e)
 }
 
 func (e *event) setRemote(addr net.Addr) bool {
@@ -232,7 +255,7 @@ func (u *UDPFlow) Wrote(target xnet.Destination, remote net.Addr, count int, err
 }
 
 func (u *UDPFlow) Send(target xnet.Destination, remote net.Addr, count int, outcome, reason string) {
-	if u == nil || u.trace.capture.done.Load() {
+	if u == nil || !u.trace.sinks.active() {
 		return
 	}
 	e := u.trace.event
@@ -245,12 +268,12 @@ func (u *UDPFlow) Send(target xnet.Destination, remote net.Addr, count int, outc
 	if u.lastSend != observation {
 		u.lastSend = observation
 		e.DatagramBytes = &count
-		u.trace.capture.write(e)
+		u.trace.sinks.write(e)
 	}
 }
 
 func (u *UDPFlow) Reply(source net.Addr, count int, outcome string) {
-	if u == nil || u.trace.capture.done.Load() {
+	if u == nil || !u.trace.sinks.active() {
 		return
 	}
 	e := u.trace.event
@@ -260,7 +283,7 @@ func (u *UDPFlow) Reply(source net.Addr, count int, outcome string) {
 	if u.lastReply != observation {
 		u.lastReply = observation
 		e.DatagramBytes = &count
-		u.trace.capture.write(e)
+		u.trace.sinks.write(e)
 	}
 }
 

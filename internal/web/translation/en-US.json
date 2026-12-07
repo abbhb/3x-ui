@@ -2578,6 +2578,28 @@
       "yourBrandText": "Put your company in front of thousands of server admins who open 3X-UI every day."
     },
     "trafficDiagnostics": {
+      "mode": "Capture mode",
+      "manualCapture": "Timed capture",
+      "sampling": {
+        "title": "Continuous sampling",
+        "unavailable": "Could not load sampling",
+        "coverage": "Eligible accounts",
+        "rate": "Sampling rate (%)",
+        "running": "Sampling",
+        "disabled": "Paused",
+        "pending": "Applying policy",
+        "save": "Save rate",
+        "enable": "Enable sampling",
+        "pause": "Pause sampling",
+        "coreNeeded": "This service needs a sampling-capable Xray core.",
+        "archiveError": "The recorder reported an archive error.",
+        "dropped": "Dropped events",
+        "retention": "Per-node limits are {days} days, {mib} MiB and {files} archives. Archives close about once a minute.",
+        "allClients": "All archived accounts",
+        "closedAt": "Archive time (local)",
+        "download": "Download gzip",
+        "downloadFailed": "Could not download the compressed archive"
+      },
       "title": "Traffic diagnostics",
       "service": "Service",
       "selectService": "Select a service",

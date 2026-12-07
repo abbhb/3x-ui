@@ -2578,6 +2578,28 @@
       "yourBrandText": "Muestra tu empresa a miles de administradores de servidores que abren 3X-UI cada día."
     },
     "trafficDiagnostics": {
+        "mode": "Modo de captura",
+        "manualCapture": "Captura con duración limitada",
+        "sampling": {
+          "title": "Muestreo continuo",
+          "unavailable": "No se pudo cargar el muestreo",
+          "coverage": "Cuentas elegibles",
+          "rate": "Tasa de muestreo (%)",
+          "running": "Muestreo activo",
+          "disabled": "En pausa",
+          "pending": "Aplicando la política",
+          "save": "Guardar tasa",
+          "enable": "Activar muestreo",
+          "pause": "Pausar muestreo",
+          "coreNeeded": "Este servicio necesita un núcleo Xray compatible con el muestreo.",
+          "archiveError": "El registrador notificó un error de archivado.",
+          "dropped": "Eventos descartados",
+          "retention": "Cada nodo tiene un límite de {days} días, {mib} MiB y {files} archivos. Se cierra un archivo aproximadamente cada minuto.",
+          "allClients": "Todas las cuentas archivadas",
+          "closedAt": "Hora de archivado (local)",
+          "download": "Descargar gzip",
+          "downloadFailed": "No se pudo descargar el archivo comprimido"
+        },
       "title": "Traffic diagnostics",
       "service": "Service",
       "selectService": "Select a service",

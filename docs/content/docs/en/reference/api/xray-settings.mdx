@@ -52,6 +52,21 @@ _openapi:
       title: Read a bounded page of traffic evidence from a selected capture snapshot.
       url: '#read-a-bounded-page-of-traffic-evidence-from-a-selected-capture-snapshot'
     - depth: 2
+      title: Read the selected service’s persistent sampling rate, recorder heartbeat
+        and archive limits.
+      url: '#read-the-selected-services-persistent-sampling-rate-recorder-heartbeat-and-archive-limits'
+    - depth: 2
+      title: Set the service-wide sample percentage for new authenticated connections.
+        The policy has no expiration.
+      url: '#set-the-service-wide-sample-percentage-for-new-authenticated-connections-the-policy-has-no-expiration'
+    - depth: 2
+      title: List sealed, compressed sampling archives on the selected service.
+      url: '#list-sealed-compressed-sampling-archives-on-the-selected-service'
+    - depth: 2
+      title: Read one compressed NDJSON segment. The JSON envelope contains the gzip
+        bytes as base64.
+      url: '#read-one-compressed-ndjson-segment-the-json-envelope-contains-the-gzip-bytes-as-base64'
+    - depth: 2
       title: Save the Xray JSON config template and optionally the outbound test URL.
         Both are sent as form fields.
       url: '#save-the-xray-json-config-template-and-optionally-the-outbound-test-url-both-are-sent-as-form-fields'
@@ -181,6 +196,17 @@ _openapi:
       - content: Read a bounded page of traffic evidence from a selected capture
           snapshot.
         id: read-a-bounded-page-of-traffic-evidence-from-a-selected-capture-snapshot
+      - content: Read the selected service’s persistent sampling rate, recorder
+          heartbeat and archive limits.
+        id: read-the-selected-services-persistent-sampling-rate-recorder-heartbeat-and-archive-limits
+      - content: Set the service-wide sample percentage for new authenticated
+          connections. The policy has no expiration.
+        id: set-the-service-wide-sample-percentage-for-new-authenticated-connections-the-policy-has-no-expiration
+      - content: List sealed, compressed sampling archives on the selected service.
+        id: list-sealed-compressed-sampling-archives-on-the-selected-service
+      - content: Read one compressed NDJSON segment. The JSON envelope contains the gzip
+          bytes as base64.
+        id: read-one-compressed-ndjson-segment-the-json-envelope-contains-the-gzip-bytes-as-base64
       - content: Save the Xray JSON config template and optionally the outbound test
           URL. Both are sent as form fields.
         id: save-the-xray-json-config-template-and-optionally-the-outbound-test-url-both-are-sent-as-form-fields
@@ -274,7 +300,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/xray/ipv6Pool","method":"get"},{"path":"/panel/api/xray/ipv6Pool","method":"post"},{"path":"/panel/api/xray/ipv6Pool/allocate","method":"post"},{"path":"/panel/api/xray/","method":"post"},{"path":"/panel/api/xray/getDefaultJsonConfig","method":"get"},{"path":"/panel/api/xray/getOutboundsTraffic","method":"get"},{"path":"/panel/api/xray/getXrayResult","method":"get"},{"path":"/panel/api/xray/trafficDiagnostics/captures/start","method":"post"},{"path":"/panel/api/xray/trafficDiagnostics/clients","method":"get"},{"path":"/panel/api/xray/trafficDiagnostics/captures","method":"get"},{"path":"/panel/api/xray/trafficDiagnostics/captures/{clientId}/{id}/stop","method":"post"},{"path":"/panel/api/xray/trafficDiagnostics/captures/{clientId}/{id}","method":"get"},{"path":"/panel/api/xray/update","method":"post"},{"path":"/panel/api/xray/warp/{action}","method":"post"},{"path":"/panel/api/xray/nord/{action}","method":"post"},{"path":"/panel/api/xray/pia/{action}","method":"post"},{"path":"/panel/api/xray/resetOutboundsTraffic","method":"post"},{"path":"/panel/api/xray/testOutbound","method":"post"},{"path":"/panel/api/xray/testOutbounds","method":"post"},{"path":"/panel/api/xray/balancerStatus","method":"post"},{"path":"/panel/api/xray/balancerOverride","method":"post"},{"path":"/panel/api/xray/routeTest","method":"post"},{"path":"/panel/api/xray/geodata/files","method":"get"},{"path":"/panel/api/xray/geodata/categories","method":"get"},{"path":"/panel/api/xray/geodata/entries","method":"get"},{"path":"/panel/api/xray/geodata/validate","method":"post"},{"path":"/panel/api/xray/outbound-subs","method":"get"},{"path":"/panel/api/xray/outbound-subs","method":"post"},{"path":"/panel/api/xray/outbound-subs/{id}","method":"post"},{"path":"/panel/api/xray/outbound-subs/{id}","method":"delete"},{"path":"/panel/api/xray/outbound-subs/{id}/del","method":"post"},{"path":"/panel/api/xray/outbound-subs/{id}/refresh","method":"post"},{"path":"/panel/api/xray/outbound-subs/{id}/move","method":"post"},{"path":"/panel/api/xray/outbound-subs/parse","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/xray/ipv6Pool","method":"get"},{"path":"/panel/api/xray/ipv6Pool","method":"post"},{"path":"/panel/api/xray/ipv6Pool/allocate","method":"post"},{"path":"/panel/api/xray/","method":"post"},{"path":"/panel/api/xray/getDefaultJsonConfig","method":"get"},{"path":"/panel/api/xray/getOutboundsTraffic","method":"get"},{"path":"/panel/api/xray/getXrayResult","method":"get"},{"path":"/panel/api/xray/trafficDiagnostics/captures/start","method":"post"},{"path":"/panel/api/xray/trafficDiagnostics/clients","method":"get"},{"path":"/panel/api/xray/trafficDiagnostics/captures","method":"get"},{"path":"/panel/api/xray/trafficDiagnostics/captures/{clientId}/{id}/stop","method":"post"},{"path":"/panel/api/xray/trafficDiagnostics/captures/{clientId}/{id}","method":"get"},{"path":"/panel/api/xray/trafficDiagnostics/sampling/","method":"get"},{"path":"/panel/api/xray/trafficDiagnostics/sampling/","method":"post"},{"path":"/panel/api/xray/trafficDiagnostics/sampling/archives","method":"get"},{"path":"/panel/api/xray/trafficDiagnostics/sampling/archives/{id}","method":"get"},{"path":"/panel/api/xray/update","method":"post"},{"path":"/panel/api/xray/warp/{action}","method":"post"},{"path":"/panel/api/xray/nord/{action}","method":"post"},{"path":"/panel/api/xray/pia/{action}","method":"post"},{"path":"/panel/api/xray/resetOutboundsTraffic","method":"post"},{"path":"/panel/api/xray/testOutbound","method":"post"},{"path":"/panel/api/xray/testOutbounds","method":"post"},{"path":"/panel/api/xray/balancerStatus","method":"post"},{"path":"/panel/api/xray/balancerOverride","method":"post"},{"path":"/panel/api/xray/routeTest","method":"post"},{"path":"/panel/api/xray/geodata/files","method":"get"},{"path":"/panel/api/xray/geodata/categories","method":"get"},{"path":"/panel/api/xray/geodata/entries","method":"get"},{"path":"/panel/api/xray/geodata/validate","method":"post"},{"path":"/panel/api/xray/outbound-subs","method":"get"},{"path":"/panel/api/xray/outbound-subs","method":"post"},{"path":"/panel/api/xray/outbound-subs/{id}","method":"post"},{"path":"/panel/api/xray/outbound-subs/{id}","method":"delete"},{"path":"/panel/api/xray/outbound-subs/{id}/del","method":"post"},{"path":"/panel/api/xray/outbound-subs/{id}/refresh","method":"post"},{"path":"/panel/api/xray/outbound-subs/{id}/move","method":"post"},{"path":"/panel/api/xray/outbound-subs/parse","method":"post"}]} showTitle />
     </>
   );
 }

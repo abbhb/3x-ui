@@ -1,0 +1,184 @@
+package trafficdiag
+
+import (
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	randv2 "math/rand/v2"
+	"sync/atomic"
+	"time"
+)
+
+const (
+	sampleQueueSize = 2048
+	sampleMemory    = 4 << 20
+	sampleClients   = 128
+)
+
+type sampler struct {
+	root       string
+	generation string
+	policy     atomic.Pointer[SamplingPolicy]
+	events     chan event
+	dropped    atomic.Uint64
+
+	// Only the archive goroutine owns the batches.
+	batches   map[int]*sampleBatch
+	buffered  int
+	archived  uint64
+	lastError string
+}
+
+type sampleBatch struct {
+	ndjson []byte
+	count  uint64
+}
+
+type sampleTarget struct {
+	owner    *sampler
+	clientID int
+	identity string
+}
+
+var recorderSampler atomic.Pointer[sampler]
+
+func startSampler(root string) {
+	var nonce [16]byte
+	if _, err := rand.Read(nonce[:]); err != nil {
+		return
+	}
+	s := &sampler{
+		root: root, generation: hex.EncodeToString(nonce[:]),
+		events: make(chan event, sampleQueueSize), batches: make(map[int]*sampleBatch),
+	}
+	s.reload()
+	recorderSampler.Store(s)
+	go s.run()
+}
+
+func sampleFor(identity string) sampleTarget {
+	s := recorderSampler.Load()
+	if s == nil {
+		return sampleTarget{}
+	}
+	policy := s.policy.Load()
+	if policy == nil || policy.Rate == 0 {
+		return sampleTarget{}
+	}
+	id := policy.Clients[identity]
+	if id <= 0 || (policy.Rate < 100 && int(randv2.Uint32N(100)) >= policy.Rate) {
+		return sampleTarget{}
+	}
+	return sampleTarget{s, id, identity}
+}
+
+func (target sampleTarget) write(e event) {
+	if target.owner == nil {
+		return
+	}
+	s := target.owner
+	policy := s.policy.Load()
+	if policy == nil || policy.Rate == 0 || policy.Clients[target.identity] != target.clientID {
+		return
+	}
+	e.Version, e.CaptureID, e.ClientID = 1, s.generation, target.clientID
+	e.Identity, e.Node = target.identity, policy.Node
+	e.Timestamp = time.Now().UTC().Format(timestampFormat)
+	select {
+	case s.events <- e:
+	default:
+		s.dropped.Add(1)
+	}
+}
+
+func (s *sampler) run() {
+	control := time.NewTicker(5 * time.Second)
+	roll := time.NewTicker(time.Minute)
+	defer control.Stop()
+	defer roll.Stop()
+	s.heartbeat()
+	for {
+		select {
+		case e := <-s.events:
+			s.add(e)
+		case <-control.C:
+			s.reload()
+			s.heartbeat()
+		case <-roll.C:
+			s.flushAll()
+			if err := PruneSampleArchives(s.root, time.Now()); err != nil {
+				s.lastError = "archive_retention_failed"
+			}
+			s.heartbeat()
+		}
+	}
+}
+
+func (s *sampler) reload() {
+	previous := s.policy.Load()
+	policy, err := ReadSamplingPolicy(s.root)
+	if err != nil {
+		s.lastError = "sampling_policy_invalid"
+		policy = SamplingPolicy{}
+	} else if s.lastError == "sampling_policy_invalid" {
+		s.lastError = ""
+	}
+	s.policy.Store(&policy)
+	if previous != nil && previous.Rate > 0 && policy.Rate == 0 {
+		s.flushAll()
+	}
+}
+
+func (s *sampler) heartbeat() {
+	_ = SaveSamplingStatus(s.root, SamplingStatus{
+		UpdatedAt: time.Now().UTC(), Rate: s.policy.Load().Rate,
+		Archived: s.archived, Dropped: s.dropped.Load(), Error: s.lastError,
+	})
+}
+
+func (s *sampler) add(e event) {
+	record, err := json.Marshal(e)
+	size := len(record) + 1
+	if err != nil || size > MaxLine {
+		s.dropped.Add(1)
+		return
+	}
+	batch := s.batches[e.ClientID]
+	if s.buffered+size > sampleMemory || (batch == nil && len(s.batches) >= sampleClients) {
+		s.flushAll()
+		batch = nil
+	}
+	if batch != nil && len(batch.ndjson)+size > SampleChunkBytes {
+		s.flush(e.ClientID)
+		batch = nil
+	}
+	if batch == nil {
+		batch = &sampleBatch{}
+		s.batches[e.ClientID] = batch
+	}
+	batch.ndjson = append(batch.ndjson, record...)
+	batch.ndjson = append(batch.ndjson, '\n')
+	batch.count++
+	s.buffered += size
+}
+
+func (s *sampler) flushAll() {
+	for id := range s.batches {
+		s.flush(id)
+	}
+}
+
+func (s *sampler) flush(id int) {
+	batch := s.batches[id]
+	delete(s.batches, id)
+	s.buffered -= len(batch.ndjson)
+	if err := WriteSampleArchive(s.root, id, time.Now(), batch.ndjson); err != nil {
+		s.dropped.Add(batch.count)
+		s.lastError = "archive_write_failed"
+		return
+	}
+	s.archived += batch.count
+	if s.lastError == "archive_write_failed" || s.lastError == "archive_retention_failed" {
+		s.lastError = ""
+	}
+}

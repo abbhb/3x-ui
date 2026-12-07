@@ -54,6 +54,7 @@ func watch(dir string) {
 			lock, _ = ClaimRecorder(dir)
 			if lock != nil {
 				defer lock.Close()
+				startSampler(dir)
 			}
 		}
 		if lock != nil {

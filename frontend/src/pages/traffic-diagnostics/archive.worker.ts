@@ -1,14 +1,18 @@
 /// <reference lib="webworker" />
 
 import { z } from 'zod';
-import { DiagnosticPageSchema } from '@/schemas/traffic-diagnostics';
+import {
+  DiagnosticPageSchema,
+  SampleArchiveBodySchema,
+  sampleGzipBytes,
+} from '@/schemas/traffic-diagnostics';
 import { ConnectionArchive, PAGE_SIZE } from './records';
 import type { Connection, ConnectionRow, DatasetSummary, Filters } from './records';
 import { writeTrafficWorkbook } from './workbook';
 import type { WorkbookText } from './workbook';
 
 export type WorkerCommands = {
-  load: { url: string; node: string; bytes: number };
+  load: { url: string; node: string; bytes: number; compressed?: boolean };
   query: { filters: Filters; page: number };
   detail: { key: string };
   export: { filters: Filters; labels: WorkbookText };
@@ -29,7 +33,52 @@ const envelope = z.object({ success: z.literal(true), obj: DiagnosticPageSchema 
 let archive = new ConnectionArchive();
 let loader: AbortController | undefined;
 
-async function load({ url, node, bytes }: WorkerCommands['load']) {
+const sampleEnvelope = z.object({ success: z.literal(true), obj: SampleArchiveBodySchema });
+
+async function readArchive(target: URL, signal: AbortSignal) {
+  const response = await fetch(target, {
+    credentials: 'same-origin',
+    cache: 'no-store',
+    signal,
+    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+  });
+  if (!response.ok) throw new Error('Could not read capture');
+  return response.json();
+}
+
+async function addSampleArchive(
+  loaded: ConnectionArchive,
+  url: URL,
+  node: string,
+  signal: AbortSignal,
+) {
+  const { obj } = sampleEnvelope.parse(await readArchive(url, signal));
+  const stream = new Blob([sampleGzipBytes(obj.gzip)]).stream();
+  const reader = stream.pipeThrough(new DecompressionStream('gzip')).getReader();
+  const output = new TextDecoder();
+  let text = '';
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > 256 * 1024 || signal.aborted) throw new Error('Invalid sampling segment');
+      text += output.decode(value, { stream: true });
+    }
+    text += output.decode();
+    if (!text.endsWith('\n')) throw new Error('Incomplete sampling segment');
+    let gap = false;
+    for (const line of text.trimEnd().split('\n')) {
+      if (!loaded.add(JSON.parse(line), node)) gap = true;
+    }
+    return gap;
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+}
+
+async function load({ url, node, bytes, compressed }: WorkerCommands['load']) {
   loader?.abort();
   const request = new AbortController();
   loader = request;
@@ -37,17 +86,14 @@ async function load({ url, node, bytes }: WorkerCommands['load']) {
   let gap = false;
   let offset = 0;
   const target = new URL(url, scope.location.origin);
+  if (compressed) {
+    gap = await addSampleArchive(loaded, target, node, request.signal);
+    offset = bytes;
+  }
   while (offset < bytes) {
     target.searchParams.set('offset', String(offset));
     target.searchParams.set('end', String(bytes));
-    const response = await fetch(target, {
-      credentials: 'same-origin',
-      cache: 'no-store',
-      signal: request.signal,
-      headers: { 'X-Requested-With': 'XMLHttpRequest' },
-    });
-    if (!response.ok) throw new Error('Could not read capture');
-    const { obj: page } = envelope.parse(await response.json());
+    const { obj: page } = envelope.parse(await readArchive(target, request.signal));
     if (page.next <= offset || page.next > bytes || page.end !== bytes)
       throw new Error('Invalid capture cursor');
     gap ||= page.gap;

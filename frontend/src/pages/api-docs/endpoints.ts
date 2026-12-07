@@ -3651,6 +3651,84 @@ export const sections: readonly Section[] = [
         ],
       },
       {
+        method: 'GET',
+        path: '/panel/api/xray/trafficDiagnostics/sampling/',
+        summary:
+          'Read the selected service’s persistent sampling rate, recorder heartbeat and archive limits.',
+        params: [
+          {
+            name: 'nodeId',
+            in: 'query',
+            type: 'integer',
+            desc: 'Selected native service.',
+            optional: true,
+          },
+        ],
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/xray/trafficDiagnostics/sampling/',
+        summary:
+          'Set the service-wide sample percentage for new authenticated connections. The policy has no expiration.',
+        params: [
+          {
+            name: 'nodeId',
+            in: 'query',
+            type: 'integer',
+            desc: 'Selected native service.',
+            optional: true,
+          },
+          {
+            name: 'rate',
+            in: 'body (json)',
+            type: 'integer',
+            desc: 'A percentage from 1 to 100, or 0 to pause.',
+          },
+        ],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/xray/trafficDiagnostics/sampling/archives',
+        summary: 'List sealed, compressed sampling archives on the selected service.',
+        params: [
+          {
+            name: 'nodeId',
+            in: 'query',
+            type: 'integer',
+            desc: 'Selected native service.',
+            optional: true,
+          },
+          {
+            name: 'clientId',
+            in: 'query',
+            type: 'integer',
+            desc: 'Filter by native client ID.',
+            optional: true,
+          },
+        ],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/xray/trafficDiagnostics/sampling/archives/:id',
+        summary:
+          'Read one compressed NDJSON segment. The JSON envelope contains the gzip bytes as base64.',
+        params: [
+          {
+            name: 'nodeId',
+            in: 'query',
+            type: 'integer',
+            desc: 'Selected native service.',
+            optional: true,
+          },
+          {
+            name: 'id',
+            in: 'path',
+            type: 'string',
+            desc: 'Archive ID returned by the sampling catalog.',
+          },
+        ],
+      },
+      {
         method: 'POST',
         path: '/panel/api/xray/update',
         summary:

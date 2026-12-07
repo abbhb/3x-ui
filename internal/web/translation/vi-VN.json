@@ -2578,6 +2578,28 @@
       "yourBrandText": "Đưa công ty bạn đến hàng nghìn quản trị viên máy chủ mở 3X-UI mỗi ngày."
     },
     "trafficDiagnostics": {
+        "mode": "Chế độ ghi lưu lượng",
+        "manualCapture": "Ghi có thời hạn",
+        "sampling": {
+          "title": "Lấy mẫu liên tục",
+          "unavailable": "Không tải được cấu hình lấy mẫu",
+          "coverage": "Tài khoản đủ điều kiện",
+          "rate": "Tỷ lệ lấy mẫu (%)",
+          "running": "Đang lấy mẫu",
+          "disabled": "Đã tạm dừng",
+          "pending": "Đang áp dụng chính sách",
+          "save": "Lưu tỷ lệ",
+          "enable": "Bật lấy mẫu",
+          "pause": "Tạm dừng lấy mẫu",
+          "coreNeeded": "Dịch vụ này cần lõi Xray hỗ trợ lấy mẫu.",
+          "archiveError": "Trình ghi báo lỗi khi lưu trữ.",
+          "dropped": "Sự kiện bị loại bỏ",
+          "retention": "Giới hạn mỗi nút là {days} ngày, {mib} MiB và {files} tệp lưu trữ. Các tệp được đóng khoảng mỗi phút một lần.",
+          "allClients": "Tất cả tài khoản đã lưu trữ",
+          "closedAt": "Thời gian lưu trữ (giờ địa phương)",
+          "download": "Tải xuống gzip",
+          "downloadFailed": "Không tải được tệp lưu trữ nén"
+        },
       "title": "Traffic diagnostics",
       "service": "Service",
       "selectService": "Select a service",

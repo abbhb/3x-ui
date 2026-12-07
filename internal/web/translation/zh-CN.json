@@ -2578,6 +2578,28 @@
       "yourBrandText": "让每天打开 3X-UI 的数千名服务器管理员看到您的公司。"
     },
     "trafficDiagnostics": {
+      "mode": "采集模式",
+      "manualCapture": "限时诊断",
+      "sampling": {
+        "title": "常驻采样",
+        "unavailable": "无法加载采样",
+        "coverage": "覆盖账号",
+        "rate": "采样比例（%）",
+        "running": "采样中",
+        "disabled": "已暂停",
+        "pending": "正在应用采样设置",
+        "save": "保存比例",
+        "enable": "开启采样",
+        "pause": "暂停采样",
+        "coreNeeded": "该节点需要支持常驻采样的 Xray 内核。",
+        "archiveError": "采样内核报告了归档错误。",
+        "dropped": "丢弃事件",
+        "retention": "每节点上限为 {days} 天、{mib} MiB、{files} 个归档，约每分钟生成一个归档窗口。",
+        "allClients": "所有已归档账号",
+        "closedAt": "归档时间（本地）",
+        "download": "下载 gzip",
+        "downloadFailed": "无法下载压缩归档"
+      },
       "title": "流量诊断",
       "service": "节点服务",
       "selectService": "请选择节点服务",

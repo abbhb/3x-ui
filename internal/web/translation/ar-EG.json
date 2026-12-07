@@ -2578,6 +2578,28 @@
       "yourBrandText": "ضع شركتك أمام آلاف مسؤولي الخوادم الذين يفتحون 3X-UI كل يوم."
     },
     "trafficDiagnostics": {
+        "mode": "وضع الالتقاط",
+        "manualCapture": "التقاط مؤقت",
+        "sampling": {
+          "title": "أخذ عينات مستمر",
+          "unavailable": "تعذّر تحميل إعدادات أخذ العينات",
+          "coverage": "الحسابات المؤهلة",
+          "rate": "معدل أخذ العينات (%)",
+          "running": "أخذ العينات جارٍ",
+          "disabled": "متوقف مؤقتًا",
+          "pending": "جارٍ تطبيق السياسة",
+          "save": "حفظ المعدل",
+          "enable": "بدء أخذ العينات",
+          "pause": "إيقاف أخذ العينات مؤقتًا",
+          "coreNeeded": "تحتاج هذه الخدمة إلى نواة Xray تدعم أخذ العينات.",
+          "archiveError": "أبلغ مسجّل العينات عن خطأ في الأرشفة.",
+          "dropped": "الأحداث المستبعدة",
+          "retention": "حدود كل عقدة هي {days} أيام و{mib} MiB و{files} أرشيفًا. يُغلق الأرشيف نحو مرة كل دقيقة.",
+          "allClients": "جميع الحسابات المؤرشفة",
+          "closedAt": "وقت الأرشفة (محلي)",
+          "download": "تنزيل gzip",
+          "downloadFailed": "تعذّر تنزيل الأرشيف المضغوط"
+        },
       "title": "Traffic diagnostics",
       "service": "Service",
       "selectService": "Select a service",

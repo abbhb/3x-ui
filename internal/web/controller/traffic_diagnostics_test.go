@@ -72,6 +72,25 @@ func TestTrafficDiagnosticsUsesTheSelectedServicesNativeClient(t *testing.T) {
 	if strings.Contains(search.Body.String(), other.Email) {
 		t.Fatalf("ID search escaped local service scope: %s", search.Body)
 	}
+	enabled := request(http.MethodPost, "/sampling/", `{"rate":100}`)
+	if !strings.Contains(enabled.Body.String(), `"success":true`) {
+		t.Fatalf("enable sampling: %s", enabled.Body)
+	}
+	policy, err := trafficdiag.ReadSamplingPolicy(root)
+	if err != nil || policy.Rate != 100 || len(policy.Clients) != 1 || policy.Clients[local.Email] != local.Id {
+		t.Fatalf("sampling policy escaped the local service: %+v, %v", policy, err)
+	}
+	state := request(http.MethodGet, "/sampling/", "")
+	if !strings.Contains(state.Body.String(), `"runtime":null`) {
+		t.Fatalf("manual recorder was mistaken for a sampling-capable core: %s", state.Body)
+	}
+	paused := request(http.MethodPost, "/sampling/", `{"rate":0}`)
+	if !strings.Contains(paused.Body.String(), `"success":true`) {
+		t.Fatalf("pause sampling: %s", paused.Body)
+	}
+	if pausedPolicy, err := trafficdiag.ReadSamplingPolicy(root); err != nil || pausedPolicy.Rate != 0 {
+		t.Fatalf("pause was not persisted: %+v, %v", pausedPolicy, err)
+	}
 	start := func(clientID int) *httptest.ResponseRecorder {
 		return request(http.MethodPost, "/captures/start", `{"clientId":`+strconv.Itoa(clientID)+`,"minutes":30}`)
 	}
