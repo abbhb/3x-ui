@@ -2578,6 +2578,20 @@
       "yourBrandText": "Đưa công ty bạn đến hàng nghìn quản trị viên máy chủ mở 3X-UI mỗi ngày."
     },
     "trafficDiagnostics": {
+      "afterDial": "Thời gian từ lúc kết nối đến lỗi",
+      "stages": {
+        "dns": "Phân giải DNS",
+        "mux": "Ghép kênh",
+        "route": "Định tuyến",
+        "dial": "Kết nối socket",
+        "outbound": "Xử lý lưu lượng đi",
+        "uplink": "Từ máy khách đến đích",
+        "downlink": "Từ đích đến máy khách",
+        "client_read": "Đọc từ máy khách",
+        "client_write": "Ghi tới máy khách",
+        "target_read": "Đọc từ đích",
+        "target_write": "Ghi tới đích"
+      },
         "mode": "Chế độ ghi lưu lượng",
         "manualCapture": "Ghi có thời hạn",
         "sampling": {
@@ -2643,6 +2657,8 @@
         "control_removed": "Capture replaced"
       },
       "columns": {
+        "stage": "Giai đoạn xảy ra lỗi",
+        "errorCode": "Mã lỗi",
         "time": "Time (UTC)",
         "identity": "User",
         "node": "Node",
@@ -2671,6 +2687,7 @@
         "clientId": "Client ID"
       },
       "apps": {
+        "github": "GitHub",
         "qq": "Likely QQ",
         "wechat": "WeChat",
         "qqMusic": "QQ Music",

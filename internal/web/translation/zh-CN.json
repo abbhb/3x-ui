@@ -2578,6 +2578,20 @@
       "yourBrandText": "让每天打开 3X-UI 的数千名服务器管理员看到您的公司。"
     },
     "trafficDiagnostics": {
+      "afterDial": "建连到异常",
+      "stages": {
+        "dns": "DNS 解析",
+        "mux": "多路复用",
+        "route": "路由",
+        "dial": "拨号",
+        "outbound": "出站处理",
+        "uplink": "客户端到目标",
+        "downlink": "目标到客户端",
+        "client_read": "读取客户端",
+        "client_write": "写入客户端",
+        "target_read": "读取目标",
+        "target_write": "写入目标"
+      },
       "mode": "采集模式",
       "manualCapture": "限时诊断",
       "sampling": {
@@ -2643,6 +2657,8 @@
         "control_removed": "采集已替换"
       },
       "columns": {
+        "stage": "出错位置",
+        "errorCode": "错误码",
         "time": "时间（UTC）",
         "identity": "用户",
         "node": "节点",
@@ -2671,6 +2687,7 @@
         "clientId": "客户端 ID"
       },
       "apps": {
+        "github": "GitHub",
         "qq": "疑似 QQ",
         "wechat": "微信",
         "qqMusic": "QQ 音乐",

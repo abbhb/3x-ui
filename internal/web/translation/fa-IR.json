@@ -2578,6 +2578,20 @@
       "yourBrandText": "شرکت خود را جلوی چشم هزاران ادمین سروری بگذارید که هر روز 3X-UI را باز می‌کنند."
     },
     "trafficDiagnostics": {
+      "afterDial": "زمان اتصال تا خطا",
+      "stages": {
+        "dns": "جست‌وجوی DNS",
+        "mux": "چندبخشی",
+        "route": "مسیریابی",
+        "dial": "برقراری اتصال سوکت",
+        "outbound": "پردازش خروجی",
+        "uplink": "از کارخواه به مقصد",
+        "downlink": "از مقصد به کارخواه",
+        "client_read": "خواندن از کارخواه",
+        "client_write": "نوشتن در کارخواه",
+        "target_read": "خواندن از مقصد",
+        "target_write": "نوشتن در مقصد"
+      },
         "mode": "حالت ضبط",
         "manualCapture": "ضبط زمان‌دار",
         "sampling": {
@@ -2643,6 +2657,8 @@
         "control_removed": "Capture replaced"
       },
       "columns": {
+        "stage": "مرحلهٔ خطا",
+        "errorCode": "کد خطا",
         "time": "Time (UTC)",
         "identity": "User",
         "node": "Node",
@@ -2671,6 +2687,7 @@
         "clientId": "Client ID"
       },
       "apps": {
+        "github": "GitHub",
         "qq": "Likely QQ",
         "wechat": "WeChat",
         "qqMusic": "QQ Music",

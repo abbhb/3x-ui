@@ -43,6 +43,7 @@ import {
 import { HttpUtil } from '@/utils';
 import {
   emptyFilters,
+  hasIssue,
   outcomes,
   PAGE_SIZE,
   sorts,
@@ -53,7 +54,7 @@ import {
   type Filters,
   type Outcome,
 } from './records';
-import type { WorkerResults } from './archive.worker';
+import type { WorkerCommands, WorkerResults } from './archive.worker';
 import { useTrafficWorker } from './useTrafficWorker';
 
 const api = '/panel/api/xray/trafficDiagnostics';
@@ -148,6 +149,14 @@ function ServiceDiagnostics({
   const [gap, setGap] = useState(false);
   const [failure, setFailure] = useState('');
   const [details, setDetails] = useState<Connection>();
+  const opened = details?.events.find(
+    (row) => row.event === 'dial' && row.outcome === 'socket_opened',
+  );
+  const problem = details?.events.find(hasIssue);
+  const errorDelay =
+    opened && problem ? (Date.parse(problem.timestamp) - Date.parse(opened.timestamp)) / 1000 : -1;
+  const stageLabel = (stage?: string) =>
+    stage ? t(`pages.trafficDiagnostics.stages.${stage}`, { defaultValue: stage }) : '—';
   const deferredSearch = useDeferredValue(search.trim());
   const deferredFilters = useDeferredValue(filters);
   const { result, applied } = view;
@@ -208,7 +217,7 @@ function ServiceDiagnostics({
     setPage(0);
   }
 
-  async function open(archive: DiagnosticArchive, compressed = false) {
+  async function open(archive: DiagnosticArchive, sample?: WorkerCommands['load']['sample']) {
     setLoading(true);
     setFailure('');
     setSummary(undefined);
@@ -219,13 +228,13 @@ function ServiceDiagnostics({
     try {
       const data = await call('load', {
         url: withBasePath(
-          compressed
+          sample
             ? `${api}/sampling/archives/${archive.id}?nodeId=${nodeId}`
             : `${api}/captures/${archive.clientId}/${archive.id}?nodeId=${nodeId}`,
         ),
         node: nodeName,
         bytes: archive.bytes,
-        compressed,
+        sample,
       });
       setGap(data.gap || data.summary.interrupted > 0);
       setSummary(data.summary);
@@ -388,7 +397,7 @@ function ServiceDiagnostics({
               nodeId={nodeId}
               busy={busy}
               names={new Map(clients.data?.map(({ id, email }) => [id, email]))}
-              onOpen={(row, email) =>
+              onOpen={(row, email, archiveCatalog) =>
                 void open(
                   {
                     id: row.id,
@@ -399,7 +408,7 @@ function ServiceDiagnostics({
                     state: 'archived',
                     bytes: row.bytes,
                   },
-                  true,
+                  { selected: row, catalog: archiveCatalog },
                 )
               }
             />
@@ -658,6 +667,40 @@ function ServiceDiagnostics({
               column={1}
               items={[
                 { key: 'target', label: label('columns.target'), children: details.primary.target },
+                ...(opened?.remote
+                  ? [
+                      {
+                        key: 'remote',
+                        label: label('columns.remote'),
+                        children: [opened.remote, opened.remote_family].filter(Boolean).join(' · '),
+                      },
+                    ]
+                  : []),
+                ...(problem
+                  ? [
+                      {
+                        key: 'error',
+                        label: label('columns.error'),
+                        children:
+                          [
+                            problem.stage && stageLabel(problem.stage),
+                            problem.error_kind,
+                            problem.error_code,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ') || label('outcomes.issue'),
+                      },
+                    ]
+                  : []),
+                ...(errorDelay >= 0
+                  ? [
+                      {
+                        key: 'errorDelay',
+                        label: label('afterDial'),
+                        children: `${errorDelay.toFixed(3)} s`,
+                      },
+                    ]
+                  : []),
                 {
                   key: 'basis',
                   label: label('columns.basis'),
@@ -692,7 +735,10 @@ function ServiceDiagnostics({
               scroll={{ x: 'max-content' }}
               pagination={{ pageSize: 25, hideOnSinglePage: true }}
               columns={[
-                { title: label('columns.time'), dataIndex: 'timestamp' },
+                {
+                  title: label('localTime'),
+                  render: (_, event) => dayjs(event.timestamp).format('YYYY-MM-DD HH:mm:ss.SSS'),
+                },
                 {
                   title: label('columns.event'),
                   render: (_, event) => label(`events.${event.event}`),
@@ -702,9 +748,13 @@ function ServiceDiagnostics({
                 { title: label('columns.remote'), dataIndex: 'remote' },
                 { title: label('columns.local'), dataIndex: 'local' },
                 {
+                  title: label('columns.stage'),
+                  render: (_, event) => stageLabel(event.stage),
+                },
+                {
                   title: label('columns.outcome'),
                   render: (_, event) =>
-                    `${event.outcome || ''}${event.error_kind ? ` · ${event.error_kind}` : ''}`,
+                    [event.outcome, event.error_kind, event.error_code].filter(Boolean).join(' · '),
                 },
                 { title: label('columns.duration'), dataIndex: 'duration_us' },
                 { title: label('columns.datagram'), dataIndex: 'datagram_bytes' },
@@ -726,7 +776,7 @@ function SamplingArchives({
   nodeId: number;
   busy: boolean;
   names: Map<number, string>;
-  onOpen: (archive: SampleArchive, email: string) => void;
+  onOpen: (archive: SampleArchive, email: string, catalog: SampleArchive[]) => void;
 }) {
   const { t } = useTranslation();
   const label = (key: string) => t(`pages.trafficDiagnostics.sampling.${key}`);
@@ -908,7 +958,7 @@ function SamplingArchives({
                 <Button
                   size="small"
                   disabled={busy}
-                  onClick={() => onOpen(row, clientName(row.clientId))}
+                  onClick={() => onOpen(row, clientName(row.clientId), archives)}
                 >
                   {common('open')}
                 </Button>

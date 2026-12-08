@@ -2,13 +2,11 @@ package trafficdiag
 
 import (
 	"context"
-	"errors"
 	"net"
 	"net/netip"
 	"strconv"
 	"strings"
 	"sync/atomic"
-	"syscall"
 	"time"
 
 	xnet "github.com/xtls/xray-core/common/net"
@@ -34,6 +32,8 @@ type event struct {
 	Rule            string `json:"rule,omitempty"`
 	Outcome         string `json:"outcome,omitempty"`
 	Error           string `json:"error_kind,omitempty"`
+	Stage           string `json:"stage,omitempty"`
+	ErrorCode       string `json:"error_code,omitempty"`
 	DialTarget      string `json:"dial_target,omitempty"`
 	DialNetwork     string `json:"dial_network,omitempty"`
 	DurationMicros  *int64 `json:"duration_us,omitempty"`
@@ -131,20 +131,12 @@ func (r *request) Route(outbound, outcome string) {
 	r.sinks.write(r.event)
 }
 
-func OutboundError(ctx context.Context, outbound, kind string) {
-	trace, _ := ctx.Value(requestKey{}).(*request)
-	if trace != nil {
-		e := trace.event
-		e.Event, e.Outbound, e.Outcome, e.Error = "outbound_error", outbound, "failed", kind
-		trace.sinks.write(e)
-	}
-}
-
 func Blocked(ctx context.Context, destination xnet.Destination) {
 	trace, _ := ctx.Value(requestKey{}).(*request)
 	if trace != nil {
 		e := trace.event
 		e.Event, e.Outcome, e.Error = "outbound_error", "blocked", "final_rule"
+		e.Stage = "route"
 		e.DialTarget = destination.String()
 		trace.sinks.write(e)
 	}
@@ -188,7 +180,8 @@ func (d *dial) Finish(conn net.Conn, err error) {
 	duration := time.Since(d.started).Microseconds()
 	e.DurationMicros = &duration
 	if err != nil {
-		e.Outcome, e.Error = "failed", ErrorKind(err)
+		e.Outcome, e.Stage = "failed", "dial"
+		e.Error, e.ErrorCode = errorDetails(err)
 	} else if conn != nil && conn.RemoteAddr() != nil {
 		if !e.setRemote(conn.RemoteAddr()) {
 			return // Virtual pipes do not establish a physical socket.
@@ -284,30 +277,5 @@ func (u *UDPFlow) Reply(source net.Addr, count int, outcome string) {
 		u.lastReply = observation
 		e.DatagramBytes = &count
 		u.trace.sinks.write(e)
-	}
-}
-
-func ErrorKind(err error) string {
-	var dns *net.DNSError
-	var network net.Error
-	switch {
-	case errors.As(err, &dns):
-		if dns.IsTimeout {
-			return "dns_timeout"
-		}
-		return "dns"
-	case errors.Is(err, syscall.ECONNREFUSED):
-		return "connection_refused"
-	case errors.Is(err, syscall.ECONNRESET):
-		return "connection_reset"
-	case errors.Is(err, syscall.ENETUNREACH), errors.Is(err, syscall.EHOSTUNREACH):
-		return "unreachable"
-	case errors.Is(err, context.Canceled):
-		return "canceled"
-	case errors.Is(err, context.DeadlineExceeded), errors.Is(err, syscall.ETIMEDOUT),
-		errors.As(err, &network) && network.Timeout():
-		return "timeout"
-	default:
-		return "other"
 	}
 }
