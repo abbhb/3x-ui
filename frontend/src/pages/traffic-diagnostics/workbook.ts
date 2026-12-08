@@ -99,6 +99,8 @@ export function writeTrafficWorkbook(rows: Connection[], labels: WorkbookText) {
     ['event', 22, (row) => row.event],
     ['outcome', 23, (row) => row.outcome],
     ['error', 24, (row) => row.error_kind],
+    ['stage', 21, (row) => row.stage],
+    ['errorCode', 28, (row) => row.error_code],
     ['network', 11, (row) => row.network?.toUpperCase()],
     ['target', 43, (row) => row.target],
     ['routeTarget', 40, (row) => row.route_target],

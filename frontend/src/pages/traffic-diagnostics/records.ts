@@ -1,4 +1,8 @@
-import { TrafficEventSchema, type TrafficEvent } from '@/schemas/traffic-diagnostics';
+import {
+  TrafficEventSchema,
+  type SampleArchive,
+  type TrafficEvent,
+} from '@/schemas/traffic-diagnostics';
 export type { TrafficEvent } from '@/schemas/traffic-diagnostics';
 
 // Specific service domains precede shared provider domains. A numeric IP
@@ -14,6 +18,10 @@ const appDomains = [
   ['telegram', ['telegram.org', 't.me', 'telegram.me']],
   ['youtube', ['youtube.com', 'youtu.be', 'googlevideo.com']],
   ['steam', ['steampowered.com', 'steamcommunity.com', 'steamstatic.com']],
+  [
+    'github',
+    ['github.com', 'githubassets.com', 'githubusercontent.com', 'githubcopilot.com', 'ghcr.io'],
+  ],
 ] as const;
 
 export type AppId = (typeof appDomains)[number][0] | 'unknown';
@@ -81,10 +89,13 @@ const endpointFields = [
   'local',
   'rule',
   'outbound',
+  'stage',
+  'error_kind',
+  'error_code',
 ] as const;
 const byTime = (left: TrafficEvent, right: TrafficEvent) =>
   left.timestamp.localeCompare(right.timestamp);
-const hasIssue = (event: TrafficEvent) =>
+export const hasIssue = (event: TrafficEvent) =>
   ['failed', 'blocked', 'no_outbound'].includes(event.outcome || '');
 
 function summarize(key: string, rows: Map<string, TrafficEvent>): Connection {
@@ -136,7 +147,9 @@ export class ConnectionArchive {
   private connections = new Map<string, Connection>();
   private changed = new Set<string>();
 
-  add(input: unknown, node: string) {
+  constructor(private readonly filterByEventTime = false) {}
+
+  add(input: unknown, node: string, relatedOnly = false) {
     const parsed = TrafficEventSchema.safeParse(input);
     if (!parsed.success) return false;
     const event = { ...parsed.data, node };
@@ -146,10 +159,12 @@ export class ConnectionArchive {
       event.node,
       event.capture_id,
     ]);
-    const capture = this.captures.get(captureKey) || { resumed: false };
-    this.captures.set(captureKey, capture);
-    if (event.event === 'capture_finished') capture.finished = event.outcome || 'unknown';
-    if (event.event === 'capture_resumed') capture.resumed = true;
+    if (!relatedOnly) {
+      const capture = this.captures.get(captureKey) || { resumed: false };
+      this.captures.set(captureKey, capture);
+      if (event.event === 'capture_finished') capture.finished = event.outcome || 'unknown';
+      if (event.event === 'capture_resumed') capture.resumed = true;
+    }
     if (event.event.startsWith('capture_')) return true;
 
     const eventKey = JSON.stringify([
@@ -160,16 +175,32 @@ export class ConnectionArchive {
       event.dial_target,
       event.outcome,
       event.error_kind,
+      event.stage,
+      event.error_code,
       event.duration_us,
     ]);
     const key = JSON.stringify([captureKey, event.request_id || eventKey]);
-    const group = this.groups.get(key) || new Map<string, TrafficEvent>();
+    const existing = this.groups.get(key);
+    if (relatedOnly && !existing) return true;
+    const group = existing ?? new Map<string, TrafficEvent>();
     if (!group.has(eventKey)) {
       group.set(eventKey, event);
       this.groups.set(key, group);
       this.changed.add(key);
     }
     return true;
+  }
+
+  unpairedStarts() {
+    const starts = new Set<number>();
+    for (const group of this.groups.values()) {
+      const rows = [...group.values()];
+      if (rows.some((row) => row.event === 'request')) continue;
+      // Xray prefixes the request ID with the Unix nanoseconds at route lookup.
+      const millis = /^(\d{13})\d{6}-\d+$/.exec(rows[0]?.request_id ?? '')?.[1];
+      if (millis) starts.add(Number(millis));
+    }
+    return [...starts];
   }
 
   update(): DatasetSummary {
@@ -218,8 +249,14 @@ export class ConnectionArchive {
       )
         return false;
       if (filters.start || filters.end) {
-        const time = Date.parse(primary.timestamp);
-        if (time < from || time > to) return false;
+        const timed = this.filterByEventTime ? events : [primary];
+        if (
+          !timed.some((event) => {
+            const time = Date.parse(event.timestamp);
+            return time >= from && time <= to;
+          })
+        )
+          return false;
       }
       return (
         !search ||
@@ -244,4 +281,42 @@ export class ConnectionArchive {
       }
     });
   }
+}
+
+// Keep the selected archive's connection list. Adjacent segments provide
+// context, and an orphan's request ID locates starts beyond those segments.
+export function sampleContextArchives(
+  selected: SampleArchive,
+  catalog: SampleArchive[],
+  starts: number[],
+) {
+  const archives = catalog
+    .filter((row) => row.clientId === selected.clientId)
+    .map((row) => ({ id: row.id, time: Date.parse(row.closedAt) }))
+    .sort((a, b) => a.time - b.time || a.id.localeCompare(b.id));
+  const current = archives.findIndex((row) => row.id === selected.id);
+  const context = new Set<string>();
+  const add = (index: number) => {
+    const row = archives[index];
+    if (row && row.id !== selected.id) context.add(row.id);
+  };
+  if (current >= 0) {
+    add(current - 1);
+    add(current + 1);
+  }
+  for (const start of starts) {
+    let low = 0;
+    let high = archives.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (archives[mid].time < start) low = mid + 1;
+      else high = mid;
+    }
+    for (const index of [low, low + 1]) {
+      if (archives[index] && archives[index].time - start <= 120_000) add(index);
+    }
+  }
+  // Bound the aggregate 256 KiB decompression budget of each segment read.
+  const limit = 12;
+  return { ids: [...context].slice(0, limit), capped: context.size > limit };
 }

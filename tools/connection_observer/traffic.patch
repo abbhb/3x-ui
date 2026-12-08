@@ -36,7 +36,7 @@ index cae9735..e64efd9 100644
  		if tag := handler.Tag(); tag != "" {
  			if inTag == "" {
 diff --git a/app/proxyman/outbound/handler.go b/app/proxyman/outbound/handler.go
-index 4c3b16a..aadef47 100644
+index 4c3b16a..57d749f 100644
 --- a/app/proxyman/outbound/handler.go
 +++ b/app/proxyman/outbound/handler.go
 @@ -17,6 +17,7 @@ import (
@@ -51,25 +51,26 @@ index 4c3b16a..aadef47 100644
  		}
  		ips, err := internet.LookupForIP(ob.Target.Address.Domain(), strategy, nil)
  		if err != nil {
-+			trafficdiag.OutboundError(ctx, h.tag, "dns")
++			trafficdiag.OutboundFailure(ctx, h.tag, "dns", err)
  			errors.LogInfoInner(ctx, err, "failed to resolve ip for target ", ob.Target.Address.Domain())
  			if h.senderSettings.TargetStrategy.ForceIP() {
  				err := errors.New("failed to resolve ip for target ", ob.Target.Address.Domain()).Base(err)
-@@ -205,8 +207,12 @@ func (h *Handler) Dispatch(ctx context.Context, link *transport.Link) {
+@@ -205,8 +207,13 @@ func (h *Handler) Dispatch(ctx context.Context, link *transport.Link) {
  		link.Writer = &buf.EndpointOverrideWriter{Writer: link.Writer, Dest: ob.Target.Address, OriginalDest: ob.OriginalTarget.Address}
  	}
  	if h.mux != nil {
 -		test := func(err error) {
 +		test := func(err error, kind string) {
  			if err != nil {
-+				if kind == "" {
-+					kind = trafficdiag.ErrorKind(errors.Cause(err))
++				if kind != "" {
++					trafficdiag.OutboundError(ctx, h.tag, "mux", kind)
++				} else {
++					trafficdiag.OutboundFailure(ctx, h.tag, "mux", err)
 +				}
-+				trafficdiag.OutboundError(ctx, h.tag, kind)
  				err := errors.New("failed to process mux outbound traffic").Base(err)
  				session.SubmitOutboundErrorToOriginator(ctx, err)
  				errors.LogInfo(ctx, err.Error())
-@@ -217,7 +223,7 @@ func (h *Handler) Dispatch(ctx context.Context, link *transport.Link) {
+@@ -217,7 +224,7 @@ func (h *Handler) Dispatch(ctx context.Context, link *transport.Link) {
  		if ob.Target.Network == net.Network_UDP && ob.Target.Port == 443 {
  			switch h.udp443 {
  			case "reject":
@@ -78,7 +79,7 @@ index 4c3b16a..aadef47 100644
  				return
  			case "skip":
  				goto out
-@@ -227,11 +233,11 @@ func (h *Handler) Dispatch(ctx context.Context, link *transport.Link) {
+@@ -227,11 +234,11 @@ func (h *Handler) Dispatch(ctx context.Context, link *transport.Link) {
  			if !h.xudp.Enabled {
  				goto out
  			}
@@ -92,16 +93,16 @@ index 4c3b16a..aadef47 100644
  			return
  		}
  	}
-@@ -245,6 +251,7 @@ out:
+@@ -245,6 +252,7 @@ out:
  		}
  	}
  	if err != nil {
-+		trafficdiag.OutboundError(ctx, h.tag, trafficdiag.ErrorKind(errC))
++		trafficdiag.OutboundFailure(ctx, h.tag, "outbound", err)
  		// Ensure outbound ray is properly closed.
  		err := errors.New("failed to process outbound traffic").Base(err)
  		session.SubmitOutboundErrorToOriginator(ctx, err)
 diff --git a/proxy/freedom/freedom.go b/proxy/freedom/freedom.go
-index 6215647..2cd2d52 100644
+index 6215647..79b3d48 100644
 --- a/proxy/freedom/freedom.go
 +++ b/proxy/freedom/freedom.go
 @@ -22,6 +22,7 @@ import (
@@ -120,15 +121,16 @@ index 6215647..2cd2d52 100644
  	delay := rule.blockDuration()
  	rule.log(ctx, "target blocked by a finalrule: ", *dest, ", blackholing connection for ", delay)
  	defer common.Close(output)
-@@ -414,6 +416,7 @@ func (h *Handler) Process(ctx context.Context, link *transport.Link, dialer inte
+@@ -414,6 +416,8 @@ func (h *Handler) Process(ctx context.Context, link *transport.Link, dialer inte
  		}
  	}, plcy.Timeouts.ConnectionIdle)
  
 +	udpDiagnostic := trafficdiag.UDPFor(ctx)
++	diagnosticCtx := ctx
  	requestDone := func() error {
  		defer timer.SetTimeout(plcy.Timeouts.DownlinkOnly)
  
-@@ -431,6 +434,9 @@ func (h *Handler) Process(ctx context.Context, link *transport.Link, dialer inte
+@@ -431,6 +435,9 @@ func (h *Handler) Process(ctx context.Context, link *transport.Link, dialer inte
  			}
  		} else {
  			writer = NewPacketWriter(conn, h, defaultRule, UDPOverride, destination, outGateway)
@@ -138,7 +140,25 @@ index 6215647..2cd2d52 100644
  			if h.config.Noises != nil {
  				errors.LogDebug(ctx, "NOISE", h.config.Noises)
  				writer = &NoisePacketWriter{
-@@ -466,6 +472,9 @@ func (h *Handler) Process(ctx context.Context, link *transport.Link, dialer inte
+@@ -444,7 +451,7 @@ func (h *Handler) Process(ctx context.Context, link *transport.Link, dialer inte
+ 		}
+ 
+ 		if err := buf.Copy(input, writer, buf.UpdateActivity(timer)); err != nil {
+-			return errors.New("failed to process request").Base(err)
++			return errors.New("failed to process request").Base(trafficdiag.TCPRelayError(diagnosticCtx, err, "uplink"))
+ 		}
+ 
+ 		return nil
+@@ -459,16 +466,20 @@ func (h *Handler) Process(ctx context.Context, link *transport.Link, dialer inte
+ 				writeConn = inbound.Conn
+ 				inTimer = inbound.Timer
+ 			}
+-			return proxy.CopyRawConnIfExist(ctx, conn, writeConn, link.Writer, timer, inTimer)
++			err := proxy.CopyRawConnIfExist(ctx, conn, writeConn, link.Writer, timer, inTimer)
++			return trafficdiag.TCPRelayError(diagnosticCtx, err, "downlink")
+ 		}
+ 		var reader buf.Reader
+ 		if destination.Network == net.Network_TCP {
  			reader = buf.NewReader(conn)
  		} else {
  			reader = NewPacketReader(conn, h, defaultRule, UDPOverride, destination)
@@ -147,8 +167,12 @@ index 6215647..2cd2d52 100644
 +			}
  		}
  		if err := buf.Copy(reader, output, buf.UpdateActivity(timer)); err != nil {
- 			return errors.New("failed to process response").Base(err)
-@@ -521,6 +530,7 @@ type PacketReader struct {
+-			return errors.New("failed to process response").Base(err)
++			return errors.New("failed to process response").Base(trafficdiag.TCPRelayError(diagnosticCtx, err, "downlink"))
+ 		}
+ 		return nil
+ 	}
+@@ -521,6 +532,7 @@ type PacketReader struct {
  	IsOverridden      bool
  	InitUnchangedAddr net.Address
  	InitChangedAddr   net.Address
@@ -156,7 +180,7 @@ index 6215647..2cd2d52 100644
  }
  
  func (r *PacketReader) ReadMultiBuffer() (buf.MultiBuffer, error) {
-@@ -535,8 +545,10 @@ func (r *PacketReader) ReadMultiBuffer() (buf.MultiBuffer, error) {
+@@ -535,8 +547,10 @@ func (r *PacketReader) ReadMultiBuffer() (buf.MultiBuffer, error) {
  		udpAddr := d.(*net.UDPAddr)
  		sourceAddr := net.IPAddress(udpAddr.IP)
  		if rule := r.Handler.matchFinalRule(net.Network_UDP, sourceAddr, net.Port(udpAddr.Port), r.DefaultRule); rule != nil && rule.action == RuleAction_Block {
@@ -167,7 +191,7 @@ index 6215647..2cd2d52 100644
  		b.Resize(0, int32(n))
  
  		// if udp dest addr is changed, we are unable to get the correct src addr
-@@ -595,6 +607,7 @@ type PacketWriter struct {
+@@ -595,6 +609,7 @@ type PacketWriter struct {
  	*Handler
  	DefaultRule *FinalRule
  	UDPOverride net.Destination
@@ -175,7 +199,7 @@ index 6215647..2cd2d52 100644
  
  	// Dest of udp packets might be a domain, we will resolve them to IP
  	// But resolver will return a random one if the domain has many IPs
-@@ -614,6 +627,7 @@ func (w *PacketWriter) WriteMultiBuffer(mb buf.MultiBuffer) error {
+@@ -614,6 +629,7 @@ func (w *PacketWriter) WriteMultiBuffer(mb buf.MultiBuffer) error {
  		var n int
  		var err error
  		if b.UDP != nil {
@@ -183,7 +207,7 @@ index 6215647..2cd2d52 100644
  			if w.UDPOverride.Address != nil {
  				b.UDP.Address = w.UDPOverride.Address
  			}
-@@ -630,6 +644,7 @@ func (w *PacketWriter) WriteMultiBuffer(mb buf.MultiBuffer) error {
+@@ -630,6 +646,7 @@ func (w *PacketWriter) WriteMultiBuffer(mb buf.MultiBuffer) error {
  						if err != nil {
  							// drop packet if resolve failed when forceIP
  							if strategy.ForceIP() {
@@ -191,7 +215,7 @@ index 6215647..2cd2d52 100644
  								b.Release()
  								continue
  							}
-@@ -641,6 +656,7 @@ func (w *PacketWriter) WriteMultiBuffer(mb buf.MultiBuffer) error {
+@@ -641,6 +658,7 @@ func (w *PacketWriter) WriteMultiBuffer(mb buf.MultiBuffer) error {
  					if shouldUseSystemResolver {
  						udpAddr, err := net.ResolveUDPAddr("udp", b.UDP.NetAddr())
  						if err != nil {
@@ -199,7 +223,7 @@ index 6215647..2cd2d52 100644
  							b.Release()
  							continue
  						} else {
-@@ -653,17 +669,23 @@ func (w *PacketWriter) WriteMultiBuffer(mb buf.MultiBuffer) error {
+@@ -653,17 +671,23 @@ func (w *PacketWriter) WriteMultiBuffer(mb buf.MultiBuffer) error {
  				}
  			}
  			if rule := w.matchFinalRule(net.Network_UDP, b.UDP.Address, b.UDP.Port, w.DefaultRule); rule != nil && rule.action == RuleAction_Block {

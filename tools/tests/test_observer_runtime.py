@@ -1,6 +1,7 @@
 """Real pinned core, real loopback sockets; enabled explicitly by the core CI job."""
 
 from concurrent.futures import ThreadPoolExecutor
+import gzip
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import ipaddress
 import json
@@ -8,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 import os
 from pathlib import Path
 import socket
+import struct
 import subprocess
 import tempfile
 import threading
@@ -239,6 +241,61 @@ class ObserverRuntimeTests(unittest.TestCase):
             self.assertNotIn(b"ip=", response)
         status = json.loads((self.root / "state/status.json").read_text())
         self.assertFalse(status["verified"])
+
+    def test_sample_distinguishes_target_reset_after_connecting(self):
+        address = "127.0.0.1"
+        email = "7.sample"
+        diagnostics = self.root / "diagnostics"
+        diagnostics.mkdir(mode=0o700)
+        policy = diagnostics / "sampling.json"
+        settings = {"rate": 100, "node": "fixture", "clients": {email: 7}}
+        pending = policy.with_suffix(".tmp")
+
+        def set_rate(rate):
+            pending.touch(mode=0o600)
+            pending.write_text(json.dumps({**settings, "rate": rate}))
+            pending.replace(policy)
+
+        set_rate(100)
+        self.start()
+        with socket.socket() as upstream, ThreadPoolExecutor(max_workers=1) as pool:
+            upstream.bind((address, 0))
+            upstream.listen()
+            upstream.settimeout(4)
+
+            def reset():
+                conn, _ = upstream.accept()
+                with conn:
+                    conn.settimeout(2)
+                    self.assertTrue(conn.recv(1024))
+                    conn.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+
+            server = pool.submit(reset)
+            try:
+                request(address, self.entries[address], self.users[email], address, upstream.getsockname()[1])
+            except ConnectionResetError:
+                pass
+            server.result(timeout=5)
+
+        set_rate(0)
+        for _ in range(160):
+            files = list((diagnostics / "samples").glob("*.ndjson.gz"))
+            if files:
+                break
+            time.sleep(.05)
+        else:
+            self.fail("the sampler did not flush the TCP reset")
+        self.assertEqual(len(files), 1)
+        text = gzip.decompress(files[0].read_bytes()).decode()
+        rows = [json.loads(line) for line in text.splitlines()]
+        self.assertEqual([r["event"] for r in rows], ["request", "dial", "outbound_error"])
+        self.assertEqual(len({r["request_id"] for r in rows}), 1)
+        self.assertEqual(rows[1]["outcome"], "socket_opened")
+        self.assertEqual(rows[2]["stage"], "target_read")
+        self.assertEqual(rows[2]["error_kind"], "connection_reset")
+        self.assertRegex(rows[2]["error_code"], r"^errno:[0-9]+$")
+        self.assertNotIn("GET /", text)
+        self.assertNotIn(self.users[email], text)
 
 
 if __name__ == "__main__":

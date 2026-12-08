@@ -2578,6 +2578,20 @@
       "yourBrandText": "Şirketinizi her gün 3X-UI açan binlerce sunucu yöneticisinin önüne çıkarın."
     },
     "trafficDiagnostics": {
+      "afterDial": "Bağlantıdan hataya kadar geçen süre",
+      "stages": {
+        "dns": "DNS çözümleme",
+        "mux": "Çoklama",
+        "route": "Yönlendirme",
+        "dial": "Soket bağlantısı",
+        "outbound": "Giden trafik işleme",
+        "uplink": "İstemciden hedefe",
+        "downlink": "Hedeften istemciye",
+        "client_read": "İstemciden okuma",
+        "client_write": "İstemciye yazma",
+        "target_read": "Hedeften okuma",
+        "target_write": "Hedefe yazma"
+      },
         "mode": "Yakalama modu",
         "manualCapture": "Süreli yakalama",
         "sampling": {
@@ -2643,6 +2657,8 @@
         "control_removed": "Capture replaced"
       },
       "columns": {
+        "stage": "Hata aşaması",
+        "errorCode": "Hata kodu",
         "time": "Time (UTC)",
         "identity": "User",
         "node": "Node",
@@ -2671,6 +2687,7 @@
         "clientId": "Client ID"
       },
       "apps": {
+        "github": "GitHub",
         "qq": "Likely QQ",
         "wechat": "WeChat",
         "qqMusic": "QQ Music",

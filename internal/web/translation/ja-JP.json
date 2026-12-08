@@ -2578,6 +2578,20 @@
       "yourBrandText": "毎日 3X-UI を開く何千人ものサーバー管理者に御社をアピールできます。"
     },
     "trafficDiagnostics": {
+      "afterDial": "接続からエラーまで",
+      "stages": {
+        "dns": "DNS 解決",
+        "mux": "多重化",
+        "route": "ルーティング",
+        "dial": "ソケット接続",
+        "outbound": "アウトバウンド処理",
+        "uplink": "クライアントから接続先",
+        "downlink": "接続先からクライアント",
+        "client_read": "クライアントから読み取り",
+        "client_write": "クライアントへ書き込み",
+        "target_read": "接続先から読み取り",
+        "target_write": "接続先へ書き込み"
+      },
         "mode": "キャプチャモード",
         "manualCapture": "時間指定キャプチャ",
         "sampling": {
@@ -2643,6 +2657,8 @@
         "control_removed": "Capture replaced"
       },
       "columns": {
+        "stage": "エラーの段階",
+        "errorCode": "エラーコード",
         "time": "Time (UTC)",
         "identity": "User",
         "node": "Node",
@@ -2671,6 +2687,7 @@
         "clientId": "Client ID"
       },
       "apps": {
+        "github": "GitHub",
         "qq": "Likely QQ",
         "wechat": "WeChat",
         "qqMusic": "QQ Music",

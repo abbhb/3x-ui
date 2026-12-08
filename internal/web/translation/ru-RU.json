@@ -2578,6 +2578,20 @@
       "yourBrandText": "Покажите свою компанию тысячам администраторов серверов, которые каждый день открывают 3X-UI."
     },
     "trafficDiagnostics": {
+      "afterDial": "Время от подключения до ошибки",
+      "stages": {
+        "dns": "Запрос DNS",
+        "mux": "Мультиплексирование",
+        "route": "Маршрутизация",
+        "dial": "Подключение сокета",
+        "outbound": "Обработка исходящего трафика",
+        "uplink": "От клиента к цели",
+        "downlink": "От цели к клиенту",
+        "client_read": "Чтение от клиента",
+        "client_write": "Запись клиенту",
+        "target_read": "Чтение от цели",
+        "target_write": "Запись цели"
+      },
         "mode": "Режим записи",
         "manualCapture": "Запись по таймеру",
         "sampling": {
@@ -2643,6 +2657,8 @@
         "control_removed": "Capture replaced"
       },
       "columns": {
+        "stage": "Этап сбоя",
+        "errorCode": "Код ошибки",
         "time": "Time (UTC)",
         "identity": "User",
         "node": "Node",
@@ -2671,6 +2687,7 @@
         "clientId": "Client ID"
       },
       "apps": {
+        "github": "GitHub",
         "qq": "Likely QQ",
         "wechat": "WeChat",
         "qqMusic": "QQ Music",

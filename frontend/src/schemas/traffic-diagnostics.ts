@@ -58,6 +58,8 @@ export const TrafficEventSchema = z.object({
   rule: z.string().optional(),
   outcome: z.string().optional(),
   error_kind: z.string().optional(),
+  stage: z.string().optional(),
+  error_code: z.string().optional(),
   dial_target: z.string().optional(),
   dial_network: z.string().optional(),
   duration_us: z.number().nonnegative().optional(),

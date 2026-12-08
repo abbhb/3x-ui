@@ -2578,6 +2578,20 @@
       "yourBrandText": "Put your company in front of thousands of server admins who open 3X-UI every day."
     },
     "trafficDiagnostics": {
+      "afterDial": "Time from connection to error",
+      "stages": {
+        "dns": "DNS lookup",
+        "mux": "Multiplexing",
+        "route": "Routing",
+        "dial": "Socket dial",
+        "outbound": "Outbound processing",
+        "uplink": "Client to target",
+        "downlink": "Target to client",
+        "client_read": "Reading from client",
+        "client_write": "Writing to client",
+        "target_read": "Reading from target",
+        "target_write": "Writing to target"
+      },
       "mode": "Capture mode",
       "manualCapture": "Timed capture",
       "sampling": {
@@ -2643,6 +2657,8 @@
         "control_removed": "Capture replaced"
       },
       "columns": {
+        "stage": "Failure stage",
+        "errorCode": "Error code",
         "time": "Time (UTC)",
         "identity": "User",
         "node": "Node",
@@ -2671,6 +2687,7 @@
         "clientId": "Client ID"
       },
       "apps": {
+        "github": "GitHub",
         "qq": "Likely QQ",
         "wechat": "WeChat",
         "qqMusic": "QQ Music",

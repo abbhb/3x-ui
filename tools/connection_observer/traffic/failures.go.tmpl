@@ -1,0 +1,154 @@
+package trafficdiag
+
+import (
+	"context"
+	"errors"
+	"io"
+	"net"
+	"strconv"
+	"syscall"
+
+	"github.com/apernet/quic-go"
+	"github.com/xtls/xray-core/common/buf"
+)
+
+type relayError struct {
+	error
+	stage string
+}
+
+func (e *relayError) Unwrap() error { return e.error }
+
+// TCPRelayError preserves Xray's original error and adds evidence about which
+// copy failed. On an unobserved request the original error is returned directly.
+func TCPRelayError(ctx context.Context, err error, direction string) error {
+	trace, _ := ctx.Value(requestKey{}).(*request)
+	if err == nil || trace == nil || trace.event.Network != "tcp" {
+		return err
+	}
+	stage := direction
+	for cause := err; cause != nil; cause = errors.Unwrap(cause) {
+		switch {
+		case buf.IsReadError(cause):
+			if direction == "uplink" {
+				stage = "client_read"
+			} else {
+				stage = "target_read"
+			}
+		case buf.IsWriteError(cause):
+			if direction == "uplink" {
+				stage = "target_write"
+			} else {
+				stage = "client_write"
+			}
+		default:
+			continue
+		}
+		break
+	}
+	return &relayError{err, stage}
+}
+
+func OutboundError(ctx context.Context, outbound, stage, kind string) {
+	if trace, _ := ctx.Value(requestKey{}).(*request); trace != nil {
+		trace.outboundError(outbound, stage, kind, "")
+	}
+}
+
+func OutboundFailure(ctx context.Context, outbound, stage string, err error) {
+	trace, _ := ctx.Value(requestKey{}).(*request)
+	if trace == nil {
+		return
+	}
+	var relay *relayError
+	if errors.As(err, &relay) {
+		stage = relay.stage
+	}
+	kind, code := errorDetails(err)
+	if stage == "dns" && kind == "other" {
+		kind = "dns"
+	}
+	trace.outboundError(outbound, stage, kind, code)
+}
+
+func (r *request) outboundError(outbound, stage, kind, code string) {
+	e := r.event
+	e.Event, e.Outbound, e.Outcome = "outbound_error", outbound, "failed"
+	e.Stage, e.Error, e.ErrorCode = stage, kind, code
+	r.sinks.write(e)
+}
+
+func ErrorKind(err error) string {
+	kind, _ := errorDetails(err)
+	return kind
+}
+
+func quicCode(remote bool, code uint64) string {
+	side := "local"
+	if remote {
+		side = "peer"
+	}
+	return side + ":0x" + strconv.FormatUint(code, 16)
+}
+
+// Only allowlisted kinds and numeric protocol/OS codes are serialized.
+// Error strings can contain endpoint details or application data.
+func errorDetails(err error) (kind, code string) {
+	var (
+		dns       *net.DNSError
+		network   net.Error
+		stream    *quic.StreamError
+		closed    *quic.ApplicationError
+		transport *quic.TransportError
+		idle      *quic.IdleTimeoutError
+		handshake *quic.HandshakeTimeoutError
+		reset     *quic.StatelessResetError
+		errno     syscall.Errno
+	)
+	switch {
+	case errors.As(err, &stream):
+		return "quic_stream_reset", quicCode(stream.Remote, uint64(stream.ErrorCode))
+	case errors.As(err, &closed):
+		return "quic_connection_close", quicCode(closed.Remote, uint64(closed.ErrorCode))
+	case errors.As(err, &transport):
+		return "quic_transport_error", quicCode(transport.Remote, uint64(transport.ErrorCode))
+	case errors.As(err, &idle):
+		return "quic_idle_timeout", ""
+	case errors.As(err, &handshake):
+		return "quic_handshake_timeout", ""
+	case errors.As(err, &reset):
+		return "quic_stateless_reset", ""
+	case errors.As(err, &dns):
+		if dns.IsTimeout {
+			return "dns_timeout", ""
+		}
+		return "dns", ""
+	}
+	if errors.As(err, &errno) {
+		code = "errno:" + strconv.FormatUint(uint64(errno), 10)
+	}
+	switch {
+	case errors.Is(err, syscall.ECONNREFUSED):
+		kind = "connection_refused"
+	case errors.Is(err, syscall.ECONNRESET):
+		kind = "connection_reset"
+	case errors.Is(err, syscall.ECONNABORTED):
+		kind = "connection_aborted"
+	case errors.Is(err, syscall.ENETUNREACH), errors.Is(err, syscall.EHOSTUNREACH):
+		kind = "unreachable"
+	case errors.Is(err, syscall.EPIPE):
+		kind = "broken_pipe"
+	case errors.Is(err, context.Canceled):
+		kind = "canceled"
+	case errors.Is(err, context.DeadlineExceeded), errors.Is(err, syscall.ETIMEDOUT),
+		errors.As(err, &network) && network.Timeout():
+		kind = "timeout"
+	case errors.Is(err, io.ErrUnexpectedEOF):
+		kind = "unexpected_eof"
+	case errors.Is(err, io.ErrClosedPipe), errors.Is(err, net.ErrClosed):
+		kind = "closed"
+	default:
+		kind = "other"
+	}
+	return kind, code
+}

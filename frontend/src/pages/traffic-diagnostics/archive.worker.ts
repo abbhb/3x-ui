@@ -5,14 +5,20 @@ import {
   DiagnosticPageSchema,
   SampleArchiveBodySchema,
   sampleGzipBytes,
+  type SampleArchive,
 } from '@/schemas/traffic-diagnostics';
-import { ConnectionArchive, PAGE_SIZE } from './records';
+import { ConnectionArchive, PAGE_SIZE, sampleContextArchives } from './records';
 import type { Connection, ConnectionRow, DatasetSummary, Filters } from './records';
 import { writeTrafficWorkbook } from './workbook';
 import type { WorkbookText } from './workbook';
 
 export type WorkerCommands = {
-  load: { url: string; node: string; bytes: number; compressed?: boolean };
+  load: {
+    url: string;
+    node: string;
+    bytes: number;
+    sample?: { selected: SampleArchive; catalog: SampleArchive[] };
+  };
   query: { filters: Filters; page: number };
   detail: { key: string };
   export: { filters: Filters; labels: WorkbookText };
@@ -51,6 +57,7 @@ async function addSampleArchive(
   url: URL,
   node: string,
   signal: AbortSignal,
+  relatedOnly = false,
 ) {
   const { obj } = sampleEnvelope.parse(await readArchive(url, signal));
   const stream = new Blob([sampleGzipBytes(obj.gzip)]).stream();
@@ -70,7 +77,7 @@ async function addSampleArchive(
     if (!text.endsWith('\n')) throw new Error('Incomplete sampling segment');
     let gap = false;
     for (const line of text.trimEnd().split('\n')) {
-      if (!loaded.add(JSON.parse(line), node)) gap = true;
+      if (!loaded.add(JSON.parse(line), node, relatedOnly)) gap = true;
     }
     return gap;
   } finally {
@@ -78,16 +85,26 @@ async function addSampleArchive(
   }
 }
 
-async function load({ url, node, bytes, compressed }: WorkerCommands['load']) {
+async function load({ url, node, bytes, sample }: WorkerCommands['load']) {
   loader?.abort();
   const request = new AbortController();
   loader = request;
-  const loaded = new ConnectionArchive();
+  const loaded = new ConnectionArchive(Boolean(sample));
   let gap = false;
   let offset = 0;
   const target = new URL(url, scope.location.origin);
-  if (compressed) {
+  if (sample) {
     gap = await addSampleArchive(loaded, target, node, request.signal);
+    const context = sampleContextArchives(sample.selected, sample.catalog, loaded.unpairedStarts());
+    const related = await Promise.allSettled(
+      context.ids.map((id) => {
+        const segment = new URL(target);
+        segment.pathname = target.pathname.replace(/[^/]+$/, id);
+        return addSampleArchive(loaded, segment, node, request.signal, true);
+      }),
+    );
+    gap ||=
+      context.capped || related.some((result) => result.status === 'rejected' || result.value);
     offset = bytes;
   }
   while (offset < bytes) {

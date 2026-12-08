@@ -2578,6 +2578,20 @@
       "yourBrandText": "Muestra tu empresa a miles de administradores de servidores que abren 3X-UI cada día."
     },
     "trafficDiagnostics": {
+      "afterDial": "Tiempo entre la conexión y el error",
+      "stages": {
+        "dns": "Resolución DNS",
+        "mux": "Multiplexación",
+        "route": "Enrutamiento",
+        "dial": "Conexión del socket",
+        "outbound": "Procesamiento de salida",
+        "uplink": "Del cliente al destino",
+        "downlink": "Del destino al cliente",
+        "client_read": "Lectura del cliente",
+        "client_write": "Escritura en el cliente",
+        "target_read": "Lectura del destino",
+        "target_write": "Escritura en el destino"
+      },
         "mode": "Modo de captura",
         "manualCapture": "Captura con duración limitada",
         "sampling": {
@@ -2643,6 +2657,8 @@
         "control_removed": "Capture replaced"
       },
       "columns": {
+        "stage": "Etapa del error",
+        "errorCode": "Código de error",
         "time": "Time (UTC)",
         "identity": "User",
         "node": "Node",
@@ -2671,6 +2687,7 @@
         "clientId": "Client ID"
       },
       "apps": {
+        "github": "GitHub",
         "qq": "Likely QQ",
         "wechat": "WeChat",
         "qqMusic": "QQ Music",
