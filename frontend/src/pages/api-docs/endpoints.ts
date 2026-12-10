@@ -633,7 +633,7 @@ export const sections: readonly Section[] = [
       {
         method: 'GET',
         path: '/panel/api/commerce/settings',
-        summary: 'Read customer portal, MGMA and failure-block policy',
+        summary: 'Read customer portal settings and the current dashboard cover version',
       },
       {
         method: 'PUT',
@@ -655,6 +655,68 @@ export const sections: readonly Section[] = [
           { name: 'registration_window_seconds', in: 'body (json)', type: 'integer' },
           { name: 'auto_block_seconds', in: 'body (json)', type: 'integer' },
         ],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/commerce/cover',
+        summary: 'Read the uploaded dashboard cover for the admin preview',
+        responses: {
+          '200': {
+            description: 'The uploaded JPEG, PNG or WebP image.',
+            content: { 'image/*': { schema: { type: 'string', format: 'binary' } } },
+          },
+          '404': { description: 'The portal uses its bundled default cover.' },
+        },
+      },
+      {
+        method: 'PUT',
+        path: '/panel/api/commerce/cover',
+        summary: 'Upload or replace the dashboard cover',
+        description: 'The file must be a JPEG, PNG or WebP image up to 4 MiB and 24 megapixels.',
+        params: [{ name: 'image', in: 'body (multipart)', type: 'file' }],
+      },
+      {
+        method: 'DELETE',
+        path: '/panel/api/commerce/cover',
+        summary: 'Restore the bundled default dashboard cover',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/commerce/announcements',
+        summary: 'List announcement drafts and published announcements without HTML bodies',
+        params: [{ name: 'page', in: 'query', type: 'integer', optional: true, defaultValue: 1 }],
+        responseSchema: 'PortalAnnouncementPage',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/commerce/announcements',
+        summary: 'Save a new announcement as a draft',
+        description:
+          'The portal preserves supported HTML and removes active content before saving.',
+        requestSchema: { $ref: '#/components/schemas/PortalAnnouncementInput' },
+        body: '{"title":"Planned maintenance","body_html":"<p>Service resumes at <strong>09:00</strong>.</p>"}',
+        responseSchema: 'PortalAnnouncement',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/commerce/announcements/:id',
+        summary: 'Read an announcement for editing',
+        responseSchema: 'PortalAnnouncement',
+      },
+      {
+        method: 'PUT',
+        path: '/panel/api/commerce/announcements/:id',
+        summary: 'Update the title and HTML without changing publication',
+        requestSchema: { $ref: '#/components/schemas/PortalAnnouncementInput' },
+        body: '{"title":"Planned maintenance","body_html":"<p>Service resumes at <strong>09:30</strong>.</p>"}',
+        responseSchema: 'PortalAnnouncement',
+      },
+      {
+        method: 'PUT',
+        path: '/panel/api/commerce/announcements/:id/publication',
+        summary: 'Publish or withdraw an announcement',
+        body: '{"published":true}',
+        params: [{ name: 'published', in: 'body (json)', type: 'boolean' }],
       },
       {
         method: 'GET',
@@ -959,7 +1021,7 @@ export const sections: readonly Section[] = [
       {
         method: 'GET',
         path: '/api/portal/config',
-        summary: 'Read portal availability',
+        summary: 'Read portal availability and the custom dashboard cover version',
         security: [],
         responses: {
           '200': {
@@ -968,8 +1030,14 @@ export const sections: readonly Section[] = [
               'application/json': {
                 schema: {
                   type: 'object',
-                  properties: { enabled: { type: 'boolean' } },
-                  required: ['enabled'],
+                  properties: {
+                    enabled: { type: 'boolean' },
+                    cover_updated_at: {
+                      type: 'integer',
+                      description: 'Unix milliseconds or zero for the default cover.',
+                    },
+                  },
+                  required: ['enabled', 'cover_updated_at'],
                 },
               },
             },
@@ -983,6 +1051,53 @@ export const sections: readonly Section[] = [
           '503': {
             description: 'Result unavailable; retry financial mutations using the same key.',
           },
+        },
+      },
+      {
+        method: 'GET',
+        path: '/api/portal/cover',
+        summary: 'Read the uploaded cover when the portal is enabled',
+        security: [],
+        responses: {
+          '200': {
+            description: 'The uploaded JPEG, PNG or WebP image.',
+            content: { 'image/*': { schema: { type: 'string', format: 'binary' } } },
+          },
+          '404': { description: 'There is no custom cover or the portal is disabled.' },
+        },
+      },
+      {
+        method: 'GET',
+        path: '/api/portal/announcements',
+        summary: 'List published announcements with the latest first',
+        security: [{ portalBearer: [] }],
+        params: [{ name: 'page', in: 'query', type: 'integer', optional: true, defaultValue: 1 }],
+        responses: {
+          '200': {
+            description: 'Direct customer response without HTML bodies.',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/PortalAnnouncementPage' },
+              },
+            },
+          },
+          '401': { description: 'Customer authentication required.' },
+        },
+      },
+      {
+        method: 'GET',
+        path: '/api/portal/announcements/:id',
+        summary: 'Read one published announcement and its sanitized HTML',
+        security: [{ portalBearer: [] }],
+        responses: {
+          '200': {
+            description: 'Direct customer response.',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/PortalAnnouncement' } },
+            },
+          },
+          '401': { description: 'Customer authentication required.' },
+          '404': { description: 'The announcement is absent or unpublished.' },
         },
       },
       {

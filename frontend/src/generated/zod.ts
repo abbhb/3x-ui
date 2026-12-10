@@ -1234,6 +1234,35 @@ export const PortalAccountViewSchema = z.object({
 });
 export type PortalAccountView = z.infer<typeof PortalAccountViewSchema>;
 
+export const PortalAnnouncementSchema = z.object({
+  body_html: z.string(),
+  id: z.number().int(),
+  published_at: z.number().int(),
+  title: z.string(),
+  updated_at: z.number().int(),
+});
+export type PortalAnnouncement = z.infer<typeof PortalAnnouncementSchema>;
+
+export const PortalAnnouncementInputSchema = z.object({
+  body_html: z.string(),
+  title: z.string(),
+});
+export type PortalAnnouncementInput = z.infer<typeof PortalAnnouncementInputSchema>;
+
+export const PortalAnnouncementPageSchema = z.object({
+  has_more: z.boolean(),
+  items: z.array(z.lazy(() => PortalAnnouncementSummarySchema)),
+});
+export type PortalAnnouncementPage = z.infer<typeof PortalAnnouncementPageSchema>;
+
+export const PortalAnnouncementSummarySchema = z.object({
+  id: z.number().int(),
+  published_at: z.number().int(),
+  title: z.string(),
+  updated_at: z.number().int(),
+});
+export type PortalAnnouncementSummary = z.infer<typeof PortalAnnouncementSummarySchema>;
+
 export const PortalIPBlockSchema = z.object({
   actor_admin: z.string(),
   created_at: z.number().int(),

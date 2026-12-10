@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -6,19 +6,15 @@ import {
   Button,
   Card,
   ConfigProvider,
-  Empty,
   Form,
   Input,
-  Popconfirm,
-  Progress,
   Space,
   Spin,
-  Statistic,
   Table,
   Tabs,
-  Tag,
   Typography,
 } from 'antd';
+import type { ThemeConfig } from 'antd';
 import { z } from 'zod';
 import AuthLayout from '@/components/auth/AuthLayout';
 import { useTheme } from '@/hooks/useTheme';
@@ -30,19 +26,55 @@ import {
   emptyResponse,
   type PurchaseIntent,
 } from '@/api/commerce';
-import { AccountSchema, PlanSchema, WalletSchema, type Account } from '@/schemas/commerce';
+import {
+  AccountSchema,
+  PlanSchema,
+  PortalConfigSchema,
+  WalletSchema,
+  type Account,
+} from '@/schemas/commerce';
 import PortalSubscriptionLinks from './PortalSubscriptionLinks';
-import { useSubscriptionLabel } from '@/pages/subscriptions/ExternalSources';
+import PortalLayout, { usePortalLocation } from './PortalLayout';
+import PortalCatalog from './PortalCatalog';
+import PortalOverview from './PortalOverview';
+import PortalAnnouncements from './PortalAnnouncements';
 import ClientSubscriptionSources from '@/pages/subscriptions/ClientSubscriptionSources';
-import { money, date, bytes } from '@/pages/commerce/commerceFormat';
+import { money, date } from '@/pages/commerce/commerceFormat';
 import '@/pages/commerce/Commerce.css';
 
 const SESSION_KEY = 'xui.portal.session';
 export default function PortalPage() {
   const { t } = useTranslation();
-  const sl = useSubscriptionLabel();
+  const { section, announcementID } = usePortalLocation();
   const l = (key: string) => t(`pages.commerce.${key}`);
-  const { antdThemeConfig } = useTheme();
+  const { antdThemeConfig, isDark, isUltra } = useTheme();
+  const portalTheme = useMemo<ThemeConfig>(() => {
+    const colorPrimary = isDark ? '#8ad8bd' : '#08765a';
+    const colorPrimaryHover = isDark ? '#a7e7d0' : '#09654f';
+    const colorPrimaryActive = isDark ? '#78c4a8' : '#07543f';
+    const colorBgLayout = isDark ? (isUltra ? '#09090a' : '#121214') : '#fff';
+    return {
+      ...antdThemeConfig,
+      cssVar: { key: 'xui-portal' },
+      token: {
+        ...antdThemeConfig.token,
+        borderRadius: 10,
+        colorPrimary,
+        colorPrimaryHover,
+        colorPrimaryActive,
+        colorLink: colorPrimary,
+        colorBgBase: colorBgLayout,
+        colorBgLayout,
+        colorBgContainer: isDark ? (isUltra ? '#18181a' : '#1e1f22') : '#fff',
+        colorBgElevated: isDark ? '#292a2e' : '#fff',
+        colorTextLightSolid: isDark ? '#102b21' : '#fff',
+      },
+      components: {
+        ...antdThemeConfig.components,
+        Button: { colorPrimary, colorPrimaryHover, colorPrimaryActive },
+      },
+    };
+  }, [antdThemeConfig, isDark, isUltra]);
   const qc = useQueryClient();
   const [token, setToken] = useState(() => sessionStorage.getItem(SESSION_KEY) || '');
   const [busy, setBusy] = useState(false);
@@ -50,7 +82,8 @@ export default function PortalPage() {
   const [page, setPage] = useState(1);
   const config = useQuery({
     queryKey: ['portal', 'config'],
-    queryFn: () => portalRequest('config', z.object({ enabled: z.boolean() })),
+    queryFn: () => portalRequest('config', PortalConfigSchema),
+    staleTime: 0,
     retry: false,
   });
   const me = useQuery({
@@ -147,7 +180,7 @@ export default function PortalPage() {
   }
   const a = me.data;
   return (
-    <ConfigProvider theme={antdThemeConfig}>
+    <ConfigProvider theme={token ? portalTheme : antdThemeConfig}>
       <div className="commerce-portal">
         {!token ? (
           <AuthLayout title={l('portalTitle')}>
@@ -219,23 +252,18 @@ export default function PortalPage() {
             )}
           </AuthLayout>
         ) : (
-          <main className="commerce-page commerce-stack">
-            <header className="commerce-toolbar">
-              <Typography.Title level={1}>{l('portalTitle')}</Typography.Title>
-              <Space wrap>
-                <Typography.Text>{a?.username}</Typography.Text>
-                <Button
-                  onClick={() => {
-                    void me.refetch();
-                    void plans.refetch();
-                    void ledger.refetch();
-                  }}
-                >
-                  {l('refresh')}
-                </Button>
-                <Button onClick={logout}>{l('logout')}</Button>
-              </Space>
-            </header>
+          <PortalLayout
+            section={section}
+            username={a?.username}
+            onLogout={logout}
+            onRefresh={() => {
+              void config.refetch();
+              void me.refetch();
+              void plans.refetch();
+              void ledger.refetch();
+              void qc.invalidateQueries({ queryKey: ['portal', token, 'announcements'] });
+            }}
+          >
             {(error || me.error || plans.error || ledger.error) && (
               <Alert type="error" showIcon title={error || l('failed')} />
             )}
@@ -243,39 +271,6 @@ export default function PortalPage() {
               <Spin />
             ) : (
               <>
-                <div className="commerce-grid">
-                  <Card>
-                    <Statistic title={l('balance')} value={money(a.wallet_balance_minor)} />
-                    <Typography.Paragraph>{l('rechargeHelp')}</Typography.Paragraph>
-                  </Card>
-                  <Card title={l('currentPlan')}>
-                    <Typography.Title level={2}>
-                      {a.subscription?.plan_name || l('not_activated')}
-                    </Typography.Title>
-                    <Tag>{l(a.usage.status)}</Tag>
-                    <Typography.Paragraph>
-                      {l('expires')}: {date(a.usage.expire)}
-                    </Typography.Paragraph>
-                  </Card>
-                  <Card title={l('usage')}>
-                    <Typography.Paragraph>
-                      {bytes(a.usage.used_traffic)} /{' '}
-                      {a.usage.data_limit ? bytes(a.usage.data_limit) : l('unlimited')}
-                    </Typography.Paragraph>
-                    {a.usage.data_limit > 0 && (
-                      <Progress
-                        aria-label={l('usage')}
-                        percent={Math.min(
-                          100,
-                          Math.round((a.usage.used_traffic / a.usage.data_limit) * 100),
-                        )}
-                      />
-                    )}
-                    <Typography.Paragraph>
-                      {l('lifetime')}: {bytes(a.usage.lifetime_used_traffic)}
-                    </Typography.Paragraph>
-                  </Card>
-                </div>
                 {a.runtime_pending && <Alert type="info" showIcon title={l('pendingRuntime')} />}
                 {pending && (
                   <Alert
@@ -293,163 +288,111 @@ export default function PortalPage() {
                     }
                   />
                 )}
-                <Tabs
-                  defaultActiveKey="plans"
-                  destroyOnHidden
-                  items={[
-                    {
-                      key: 'external',
-                      label: sl('mySources'),
-                      children: <ClientSubscriptionSources key={token} token={token} />,
-                    },
-                    {
-                      key: 'plans',
-                      label: l('plans'),
-                      children: (
-                        <div className="commerce-grid">
-                          {plans.data?.length ? (
-                            plans.data.map((p) => (
-                              <Card key={p.id} title={p.name}>
-                                <Typography.Paragraph>{p.description}</Typography.Paragraph>
-                                <Statistic value={money(p.price_minor)} />
-                                <Typography.Paragraph>
-                                  {t('pages.commerce.planTerms', {
-                                    days: p.duration_days,
-                                    traffic: p.data_limit ? bytes(p.data_limit) : l('unlimited'),
-                                  })}
-                                </Typography.Paragraph>
-                                <Popconfirm
-                                  title={l('purchaseConfirm')}
-                                  onConfirm={() => buy(a, p.id)}
-                                  okText={l('confirm')}
-                                  cancelText={l('cancel')}
-                                >
-                                  <Button
-                                    type="primary"
-                                    disabled={
-                                      !!pending ||
-                                      busy ||
-                                      !p.has_routes ||
-                                      p.price_minor > a.wallet_balance_minor
-                                    }
-                                  >
-                                    {l('purchase')}
-                                  </Button>
-                                </Popconfirm>
-                              </Card>
-                            ))
-                          ) : (
-                            <Empty description={l('noPlans')} />
-                          )}
-                        </div>
-                      ),
-                    },
-                    {
-                      key: 'subscription',
-                      label: l('subscriptionLink'),
-                      children: (
-                        <PortalSubscriptionLinks
-                          token={token}
-                          disabled={!a.client_id}
-                          regenerate={async () => {
-                            await portalRequest(
-                              'subscription/regenerate',
-                              emptyResponse,
-                              token,
-                              {},
-                            );
-                            await me.refetch();
-                          }}
-                        />
-                      ),
-                    },
-                    {
-                      key: 'wallet',
-                      label: l('wallet'),
-                      children: (
-                        <Space orientation="vertical" className="commerce-full">
-                          <Table
-                            rowKey="id"
-                            dataSource={ledger.data || []}
-                            pagination={false}
-                            scroll={{ x: 650 }}
-                            columns={[
-                              { title: l('created'), dataIndex: 'created_at', render: date },
-                              {
-                                title: l('operation'),
-                                dataIndex: 'kind',
-                                render: (v: string) => l(v),
-                              },
-                              { title: l('amount'), dataIndex: 'amount_minor', render: money },
-                              {
-                                title: l('balance'),
-                                dataIndex: 'balance_after_minor',
-                                render: money,
-                              },
-                              { title: l('note'), dataIndex: 'note' },
-                            ]}
-                          />
-                          <Space>
-                            <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
-                              {l('previous')}
-                            </Button>
-                            <span>{page}</span>
-                            <Button
-                              disabled={(ledger.data?.length || 0) < 100}
-                              onClick={() => setPage(page + 1)}
-                            >
-                              {l('next')}
-                            </Button>
-                          </Space>
-                        </Space>
-                      ),
-                    },
-                    {
-                      key: 'password',
-                      label: l('changePassword'),
-                      children: (
-                        <Card title={l('changePassword')}>
-                          <Form
-                            layout="vertical"
-                            onFinish={async (v) => {
-                              setBusy(true);
-                              try {
-                                await portalRequest('password/change', emptyResponse, token, v);
-                                logout();
-                              } catch {
-                                setError(l('failed'));
-                              } finally {
-                                setBusy(false);
-                              }
-                            }}
-                          >
-                            <Form.Item
-                              label={l('currentPassword')}
-                              name="current_password"
-                              rules={[{ required: true }]}
-                            >
-                              <Input.Password autoComplete="current-password" />
-                            </Form.Item>
-                            <Form.Item
-                              label={l('newPassword')}
-                              name="new_password"
-                              rules={[{ required: true }, { min: 10, message: l('passwordHelp') }]}
-                              extra={l('passwordHelp')}
-                            >
-                              <Input.Password autoComplete="new-password" maxLength={72} />
-                            </Form.Item>
-                            <Button type="primary" htmlType="submit" loading={busy}>
-                              {l('save')}
-                            </Button>
-                          </Form>
-                        </Card>
-                      ),
-                    },
-                  ]}
-                />
+                {section === 'overview' && (
+                  <PortalOverview
+                    account={a}
+                    token={token}
+                    coverVersion={config.data?.cover_updated_at ?? 0}
+                  />
+                )}
+                {section === 'announcements' && (
+                  <PortalAnnouncements token={token} announcementID={announcementID} />
+                )}
+                {section === 'plans' && (
+                  <PortalCatalog
+                    key={token}
+                    account={a}
+                    plans={plans.data ?? []}
+                    loading={plans.isPending}
+                    locked={!!pending || busy}
+                    onPurchase={(planID) => buy(a, planID)}
+                  />
+                )}
+                {section === 'external' && <ClientSubscriptionSources key={token} token={token} />}
+                {section === 'subscription' && (
+                  <PortalSubscriptionLinks
+                    token={token}
+                    disabled={!a.client_id}
+                    regenerate={async () => {
+                      await portalRequest('subscription/regenerate', emptyResponse, token, {});
+                      await me.refetch();
+                    }}
+                  />
+                )}
+                {section === 'wallet' && (
+                  <Space orientation="vertical" className="commerce-full">
+                    <Typography.Text type="secondary">{l('rechargeHelp')}</Typography.Text>
+                    <Table
+                      rowKey="id"
+                      dataSource={ledger.data || []}
+                      pagination={false}
+                      scroll={{ x: 650 }}
+                      columns={[
+                        { title: l('created'), dataIndex: 'created_at', render: date },
+                        {
+                          title: l('operation'),
+                          dataIndex: 'kind',
+                          render: (kind: string) => l(kind),
+                        },
+                        { title: l('amount'), dataIndex: 'amount_minor', render: money },
+                        { title: l('balance'), dataIndex: 'balance_after_minor', render: money },
+                        { title: l('note'), dataIndex: 'note' },
+                      ]}
+                    />
+                    <Space>
+                      <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
+                        {l('previous')}
+                      </Button>
+                      <span>{page}</span>
+                      <Button
+                        disabled={(ledger.data?.length || 0) < 100}
+                        onClick={() => setPage(page + 1)}
+                      >
+                        {l('next')}
+                      </Button>
+                    </Space>
+                  </Space>
+                )}
+                {section === 'password' && (
+                  <Card>
+                    <Form
+                      layout="vertical"
+                      onFinish={async (values) => {
+                        setBusy(true);
+                        try {
+                          await portalRequest('password/change', emptyResponse, token, values);
+                          logout();
+                        } catch {
+                          setError(l('failed'));
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    >
+                      <Form.Item
+                        label={l('currentPassword')}
+                        name="current_password"
+                        rules={[{ required: true }]}
+                      >
+                        <Input.Password autoComplete="current-password" />
+                      </Form.Item>
+                      <Form.Item
+                        label={l('newPassword')}
+                        name="new_password"
+                        rules={[{ required: true }, { min: 10, message: l('passwordHelp') }]}
+                        extra={l('passwordHelp')}
+                      >
+                        <Input.Password autoComplete="new-password" maxLength={72} />
+                      </Form.Item>
+                      <Button type="primary" htmlType="submit" loading={busy}>
+                        {l('save')}
+                      </Button>
+                    </Form>
+                  </Card>
+                )}
               </>
             )}
-          </main>
+          </PortalLayout>
         )}
       </div>
     </ConfigProvider>

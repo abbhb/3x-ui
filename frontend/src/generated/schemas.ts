@@ -4941,6 +4941,93 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "PortalAnnouncement": {
+    "properties": {
+      "body_html": {
+        "type": "string"
+      },
+      "id": {
+        "type": "integer"
+      },
+      "published_at": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "title": {
+        "type": "string"
+      },
+      "updated_at": {
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "body_html",
+      "id",
+      "published_at",
+      "title",
+      "updated_at"
+    ],
+    "type": "object"
+  },
+  "PortalAnnouncementInput": {
+    "properties": {
+      "body_html": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "body_html",
+      "title"
+    ],
+    "type": "object"
+  },
+  "PortalAnnouncementPage": {
+    "properties": {
+      "has_more": {
+        "type": "boolean"
+      },
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/PortalAnnouncementSummary"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "has_more",
+      "items"
+    ],
+    "type": "object"
+  },
+  "PortalAnnouncementSummary": {
+    "properties": {
+      "id": {
+        "type": "integer"
+      },
+      "published_at": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "title": {
+        "type": "string"
+      },
+      "updated_at": {
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "id",
+      "published_at",
+      "title",
+      "updated_at"
+    ],
+    "type": "object"
+  },
   "PortalIPBlock": {
     "properties": {
       "actor_admin": {

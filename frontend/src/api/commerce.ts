@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { httpRequest } from '@/api/http-init';
 
+export function portalCoverURL(version: number, admin = false) {
+  const path = admin ? 'panel/api/commerce/cover' : 'api/portal/cover';
+  return `${window.X_UI_BASE_PATH || '/'}${path}?v=${version}`;
+}
+
 export class PortalRequestError extends Error {
   constructor(public status: number) {
     super(`Request failed (${status})`);

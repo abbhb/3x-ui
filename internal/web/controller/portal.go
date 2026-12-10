@@ -94,7 +94,23 @@ func NewPortalController(g *gin.RouterGroup) {
 	})
 	portal.GET("/config", func(c *gin.Context) {
 		p, err := svc.Settings()
-		portalReply(c, gin.H{"enabled": p.Enabled}, err, false)
+		var coverVersion int64
+		if err == nil && p.Enabled {
+			coverVersion, err = svc.PortalCoverVersion()
+		}
+		portalReply(c, gin.H{"enabled": p.Enabled, "cover_updated_at": coverVersion}, err, false)
+	})
+	portal.GET("/cover", func(c *gin.Context) {
+		p, err := svc.Settings()
+		if err != nil {
+			portalReply(c, nil, err, false)
+			return
+		}
+		if !p.Enabled {
+			portalReply(c, nil, service.ErrPortalUnavailable, false)
+			return
+		}
+		servePortalCover(c, svc, false)
 	})
 	portal.POST("/register", func(c *gin.Context) {
 		ip, err := service.PortalRealClientIP(c.Request)
@@ -171,6 +187,7 @@ func NewPortalController(g *gin.RouterGroup) {
 	})
 	account := func(c *gin.Context) *model.PortalAccount { return c.MustGet("portal_account").(*model.PortalAccount) }
 	newExternalSourceRoutes(authed, false, true)
+	registerPortalAnnouncements(authed, svc)
 	authed.GET("/external-inventory", func(c *gin.Context) {
 		a := account(c)
 		id := 0

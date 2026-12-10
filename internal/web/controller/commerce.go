@@ -35,7 +35,16 @@ func NewCommerceController(api *gin.RouterGroup) {
 	})
 	group.GET("/settings", func(c *gin.Context) {
 		p, err := svc.Settings()
-		portalReply(c, gin.H{"settings": p, "pepper_configured": len(os.Getenv("XUI_MGMA_TOKEN_PEPPER")) >= 32, "legacy_key_configured": len(os.Getenv("XUI_MARZBAN_SUBSCRIPTION_KEY")) >= 32}, err, true)
+		if err != nil {
+			portalReply(c, nil, err, true)
+			return
+		}
+		coverVersion, err := svc.PortalCoverVersion()
+		portalReply(c, gin.H{
+			"settings": p, "cover_updated_at": coverVersion,
+			"pepper_configured":     len(os.Getenv("XUI_MGMA_TOKEN_PEPPER")) >= 32,
+			"legacy_key_configured": len(os.Getenv("XUI_MARZBAN_SUBSCRIPTION_KEY")) >= 32,
+		}, err, true)
 	})
 	group.PUT("/settings", func(c *gin.Context) {
 		var p model.PortalSettings
@@ -45,6 +54,7 @@ func NewCommerceController(api *gin.RouterGroup) {
 		}
 		portalReply(c, nil, svc.SaveSettings(p), true)
 	})
+	registerAdminPortalContent(group, svc)
 	group.GET("/plans", func(c *gin.Context) { value, err := svc.Plans(false); portalReply(c, value, err, true) })
 	group.POST("/plans", func(c *gin.Context) {
 		var p model.PortalPlan

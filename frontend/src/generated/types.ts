@@ -1149,6 +1149,31 @@ export interface PortalAccountView {
   wallet_balance_minor: number;
 }
 
+export interface PortalAnnouncement {
+  body_html: string;
+  id: number;
+  published_at: number;
+  title: string;
+  updated_at: number;
+}
+
+export interface PortalAnnouncementInput {
+  body_html: string;
+  title: string;
+}
+
+export interface PortalAnnouncementPage {
+  has_more: boolean;
+  items: PortalAnnouncementSummary[];
+}
+
+export interface PortalAnnouncementSummary {
+  id: number;
+  published_at: number;
+  title: string;
+  updated_at: number;
+}
+
 export interface PortalIPBlock {
   actor_admin: string;
   created_at: number;

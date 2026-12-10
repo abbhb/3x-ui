@@ -170,7 +170,6 @@ const SWAGGER_ONLY_DEPS = [
   'classnames',
   'css.escape',
   'deep-extend',
-  'dompurify',
   'fast-json-patch',
   'highlight.js',
   'highlightjs-vue',
@@ -283,6 +282,7 @@ export default defineConfig({
             || SWAGGER_ONLY_DEPS.some((dep) => id.includes(`/node_modules/${dep}/`))
           ) return 'vendor-swagger';
           if (id.includes('/node_modules/uplot/')) return 'vendor-uplot';
+          if (id.includes('/node_modules/dompurify/')) return 'vendor-dompurify';
           if (id.includes('dayjs')) return 'vendor-dayjs';
           return 'vendor';
         },
