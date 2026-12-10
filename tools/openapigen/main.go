@@ -46,6 +46,7 @@ func run(root, outDir string) error {
 				"SubBalancer",
 				"ExternalSelection", "SubscriptionSource", "SubscriptionNode", "SubscriptionPolicy",
 				"PortalSubscriptionLink", "PortalSubscriptionClient", "PortalPlan", "PortalPlanSnapshot", "PortalSubscription", "PortalPurchase", "PortalWalletTransaction", "PortalInvitation", "PortalInvitationUse", "PortalIPBlock", "PortalSettings", "PortalNextPlan", "PortalRuntimeChange",
+				"PortalAnnouncement",
 			),
 			AliasAllow: setOf("Protocol"),
 			Overrides: map[string][]walkOverride{
@@ -129,6 +130,7 @@ func run(root, outDir string) error {
 				"PeerActivity",
 				"HwidSlotStatus",
 				"PortalLinkView", "PortalLinkIssued", "PortalUsage", "PortalAccountView", "PortalMutation", "PortalMutationResult", "MGMAIssued", "PortalInvitationCreated",
+				"PortalAnnouncementInput", "PortalAnnouncementSummary", "PortalAnnouncementPage",
 			),
 		},
 		{

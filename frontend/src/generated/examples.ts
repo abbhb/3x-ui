@@ -1341,6 +1341,34 @@ export const EXAMPLES: Record<string, unknown> = {
     "username": "",
     "wallet_balance_minor": 0
   },
+  "PortalAnnouncement": {
+    "body_html": "",
+    "id": 0,
+    "published_at": 0,
+    "title": "",
+    "updated_at": 0
+  },
+  "PortalAnnouncementInput": {
+    "body_html": "",
+    "title": ""
+  },
+  "PortalAnnouncementPage": {
+    "has_more": false,
+    "items": [
+      {
+        "id": 0,
+        "published_at": 0,
+        "title": "",
+        "updated_at": 0
+      }
+    ]
+  },
+  "PortalAnnouncementSummary": {
+    "id": 0,
+    "published_at": 0,
+    "title": "",
+    "updated_at": 0
+  },
   "PortalIPBlock": {
     "actor_admin": "",
     "created_at": 0,

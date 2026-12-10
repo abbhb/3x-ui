@@ -36,6 +36,7 @@ import {
 import { useLabel, PlanEditor, SettingsEditor } from './CommerceForms';
 import { AccountClientLink, SecretNotice, PageButtons } from './CommerceShared';
 import AccountDetail from './AccountDetail';
+import PortalContentAdmin from './PortalContentAdmin';
 import ExternalSources from '@/pages/subscriptions/ExternalSources';
 import SubscriptionPolicy from '@/pages/subscriptions/SubscriptionPolicy';
 import { useSubscriptionLabel } from '@/pages/subscriptions/ExternalSources';
@@ -545,6 +546,11 @@ export default function CommercePage() {
                           />
                         </Space>
                       ),
+                    },
+                    {
+                      key: 'portal-content',
+                      label: l('portalContent'),
+                      children: <PortalContentAdmin />,
                     },
                     {
                       key: 'settings',

@@ -10,6 +10,7 @@ import {
   LogoutOutlined,
   MenuOutlined,
   MoonOutlined,
+  NotificationOutlined,
   ReloadOutlined,
   ShoppingOutlined,
   SunOutlined,
@@ -24,7 +25,15 @@ import { useSubscriptionLabel } from '@/pages/subscriptions/ExternalSources';
 import { LanguageManager } from '@/utils';
 import './PortalLayout.css';
 
-const sections = ['overview', 'plans', 'subscription', 'external', 'wallet', 'password'] as const;
+const sections = [
+  'overview',
+  'announcements',
+  'plans',
+  'subscription',
+  'external',
+  'wallet',
+  'password',
+] as const;
 export type PortalSection = (typeof sections)[number];
 
 function subscribeToSection(notify: () => void) {
@@ -32,12 +41,15 @@ function subscribeToSection(notify: () => void) {
   return () => window.removeEventListener('hashchange', notify);
 }
 
-function getSection(): PortalSection {
-  return sections.find((section) => window.location.hash === '#/' + section) ?? 'overview';
+function getPortalHash() {
+  return window.location.hash;
 }
 
-export function usePortalSection() {
-  return useSyncExternalStore(subscribeToSection, getSection);
+export function usePortalLocation(): { section: PortalSection; announcementID?: string } {
+  const hash = useSyncExternalStore(subscribeToSection, getPortalHash);
+  const match = /^#\/announcements\/([1-9]\d*)$/.exec(hash);
+  if (match) return { section: 'announcements', announcementID: match[1] };
+  return { section: sections.find((section) => hash === '#/' + section) ?? 'overview' };
 }
 
 interface PortalLayoutProps {
@@ -102,6 +114,7 @@ export default function PortalLayout({
 
   const labels: Record<PortalSection, string> = {
     overview: l('portalOverview'),
+    announcements: l('announcements'),
     plans: l('portalShop'),
     subscription: l('subscriptionLink'),
     external: sl('mySources'),
@@ -111,6 +124,7 @@ export default function PortalLayout({
 
   const icons: Record<PortalSection, ReactNode> = {
     overview: <DashboardOutlined aria-hidden />,
+    announcements: <NotificationOutlined aria-hidden />,
     plans: <ShoppingOutlined aria-hidden />,
     subscription: <LinkOutlined aria-hidden />,
     external: <CloudDownloadOutlined aria-hidden />,
@@ -136,6 +150,7 @@ export default function PortalLayout({
   const navigation = (
     <>
       {navigationLink('overview')}
+      {navigationLink('announcements')}
       <div className="portal-nav__group">
         <span className="portal-nav__label">{l('portalSubscriptionGroup')}</span>
         {navigationLink('plans')}

@@ -1,16 +1,32 @@
+import { useState } from 'react';
 import { ArrowRightOutlined, LockOutlined, RightOutlined, WalletOutlined } from '@ant-design/icons';
+import { useQuery } from '@tanstack/react-query';
 import { Button, Progress } from 'antd';
 import { useTranslation } from 'react-i18next';
+import { portalCoverURL } from '@/api/commerce';
 import { bytes, date, money } from '@/pages/commerce/commerceFormat';
 import { useSubscriptionLabel } from '@/pages/subscriptions/ExternalSources';
 import type { Account } from '@/schemas/commerce';
+import { announcementListOptions } from './PortalAnnouncements';
 // Leo_Visions on Unsplash, https://unsplash.com/photos/UAMMYDJo0I0
 import bridge from './bridge.webp';
 
-export default function PortalOverview({ account }: { account: Account }) {
+export default function PortalOverview({
+  account,
+  token,
+  coverVersion,
+}: {
+  account: Account;
+  token: string;
+  coverVersion: number;
+}) {
   const { t, i18n } = useTranslation();
   const sl = useSubscriptionLabel();
   const l = (key: string) => t('pages.commerce.' + key);
+  const { data: announcements } = useQuery(announcementListOptions(token, 1));
+  const latest = announcements?.items[0];
+  const [failedCover, setFailedCover] = useState<number>();
+  const useCustomCover = coverVersion > 0 && coverVersion !== failedCover;
   const { subscription, usage } = account;
   const hasEntitlement = !!(subscription || account.client_id);
   const hasQuota = usage.data_limit > 0;
@@ -117,10 +133,18 @@ export default function PortalOverview({ account }: { account: Account }) {
           </div>
         </section>
 
-        <a className="portal-feature" href="#/external">
-          <img src={bridge} alt="" fetchPriority="high" />
+        <a className="portal-feature" href={latest ? '#/announcements/' + latest.id : '#/external'}>
+          <img
+            src={useCustomCover ? portalCoverURL(coverVersion) : bridge}
+            onError={useCustomCover ? () => setFailedCover(coverVersion) : undefined}
+            alt=""
+            fetchPriority="high"
+          />
           <span className="portal-feature__caption">
-            <span>{sl('mySources')}</span>
+            <span className="portal-feature__text">
+              {latest && <span>{l('latestAnnouncement')}</span>}
+              <strong>{latest?.title ?? sl('mySources')}</strong>
+            </span>
             <ArrowRightOutlined aria-hidden />
           </span>
         </a>

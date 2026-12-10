@@ -50,6 +50,47 @@ afterEach(() => {
 });
 
 describe('customer portal', () => {
+  it('links the configured dashboard cover to the latest announcement and renders its HTML', async () => {
+    window.location.hash = '#/overview';
+    window.X_UI_BASE_PATH = '/customer/';
+    sessionStorage.setItem('xui.portal.session', 'synthetic-session');
+    const notice = {
+      id: 12,
+      title: 'Planned maintenance',
+      published_at: 1793491200000,
+      updated_at: 1793491200000,
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const path = new URL(url, 'http://example.test').pathname;
+        let data: unknown = [];
+        if (path.endsWith('/config')) data = { enabled: true, cover_updated_at: 100 };
+        if (path.endsWith('/me')) data = account;
+        if (path.endsWith('/announcements')) data = { items: [notice], has_more: false };
+        if (path.endsWith('/announcements/12')) {
+          data = { ...notice, body_html: '<h3>Service window</h3><p><strong>09:00</strong></p>' };
+        }
+        return new Response(JSON.stringify(data), { status: 200 });
+      }),
+    );
+
+    renderWithProviders(<PortalPage />);
+    const cover = await screen.findByRole('link', { name: /planned maintenance/i });
+    expect(cover.getAttribute('href')).toBe('#/announcements/12');
+    expect(cover.querySelector('img')?.getAttribute('src')).toBe(
+      '/customer/api/portal/cover?v=100',
+    );
+
+    window.location.hash = '#/announcements/12';
+    await screen.findByRole('heading', { name: 'Planned maintenance' });
+    expect(screen.getByRole('heading', { name: 'Service window' })).toBeTruthy();
+    expect(screen.getByText('09:00').tagName).toBe('STRONG');
+    expect(screen.getByRole('link', { name: 'Back to announcements' }).getAttribute('href')).toBe(
+      '#/announcements',
+    );
+  });
+
   it('retries an uncertain purchase with exactly the same key and clears the pending intent only after confirmation', async () => {
     sessionStorage.setItem('xui.portal.session', 'synthetic-session');
     const keys: string[] = [];

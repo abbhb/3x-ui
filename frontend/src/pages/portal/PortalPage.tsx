@@ -26,11 +26,18 @@ import {
   emptyResponse,
   type PurchaseIntent,
 } from '@/api/commerce';
-import { AccountSchema, PlanSchema, WalletSchema, type Account } from '@/schemas/commerce';
+import {
+  AccountSchema,
+  PlanSchema,
+  PortalConfigSchema,
+  WalletSchema,
+  type Account,
+} from '@/schemas/commerce';
 import PortalSubscriptionLinks from './PortalSubscriptionLinks';
-import PortalLayout, { usePortalSection } from './PortalLayout';
+import PortalLayout, { usePortalLocation } from './PortalLayout';
 import PortalCatalog from './PortalCatalog';
 import PortalOverview from './PortalOverview';
+import PortalAnnouncements from './PortalAnnouncements';
 import ClientSubscriptionSources from '@/pages/subscriptions/ClientSubscriptionSources';
 import { money, date } from '@/pages/commerce/commerceFormat';
 import '@/pages/commerce/Commerce.css';
@@ -38,7 +45,7 @@ import '@/pages/commerce/Commerce.css';
 const SESSION_KEY = 'xui.portal.session';
 export default function PortalPage() {
   const { t } = useTranslation();
-  const section = usePortalSection();
+  const { section, announcementID } = usePortalLocation();
   const l = (key: string) => t(`pages.commerce.${key}`);
   const { antdThemeConfig, isDark, isUltra } = useTheme();
   const portalTheme = useMemo<ThemeConfig>(() => {
@@ -75,7 +82,8 @@ export default function PortalPage() {
   const [page, setPage] = useState(1);
   const config = useQuery({
     queryKey: ['portal', 'config'],
-    queryFn: () => portalRequest('config', z.object({ enabled: z.boolean() })),
+    queryFn: () => portalRequest('config', PortalConfigSchema),
+    staleTime: 0,
     retry: false,
   });
   const me = useQuery({
@@ -249,9 +257,11 @@ export default function PortalPage() {
             username={a?.username}
             onLogout={logout}
             onRefresh={() => {
+              void config.refetch();
               void me.refetch();
               void plans.refetch();
               void ledger.refetch();
+              void qc.invalidateQueries({ queryKey: ['portal', token, 'announcements'] });
             }}
           >
             {(error || me.error || plans.error || ledger.error) && (
@@ -278,7 +288,16 @@ export default function PortalPage() {
                     }
                   />
                 )}
-                {section === 'overview' && <PortalOverview account={a} />}
+                {section === 'overview' && (
+                  <PortalOverview
+                    account={a}
+                    token={token}
+                    coverVersion={config.data?.cover_updated_at ?? 0}
+                  />
+                )}
+                {section === 'announcements' && (
+                  <PortalAnnouncements token={token} announcementID={announcementID} />
+                )}
                 {section === 'plans' && (
                   <PortalCatalog
                     key={token}

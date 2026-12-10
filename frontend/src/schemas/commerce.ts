@@ -123,9 +123,27 @@ export const SettingsSchema = z.object({
 });
 export const SettingsViewSchema = z.object({
   settings: SettingsSchema,
+  cover_updated_at: int.nonnegative().default(0),
   pepper_configured: z.boolean(),
   legacy_key_configured: z.boolean(),
 });
+export const PortalConfigSchema = z.object({
+  enabled: z.boolean(),
+  cover_updated_at: int.nonnegative().default(0),
+});
+const AnnouncementSummarySchema = z.object({
+  id: int.positive(),
+  title: z.string(),
+  published_at: int.nonnegative(),
+  updated_at: int.nonnegative(),
+});
+export const AnnouncementPageSchema = z.object({
+  items: z.array(AnnouncementSummarySchema),
+  has_more: z.boolean(),
+});
+export const AnnouncementSchema = AnnouncementSummarySchema.extend({ body_html: z.string() });
+export type AnnouncementSummary = z.infer<typeof AnnouncementSummarySchema>;
+export type Announcement = z.infer<typeof AnnouncementSchema>;
 export const IssuedSchema = z.object({
   url: z.string().url(),
   issued_at: z.string(),

@@ -60,3 +60,33 @@
 .subscription-error {
   overflow-wrap: anywhere;
 }
+
+.commerce-cover {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.commerce-cover img {
+  inline-size: min(100%, 232px);
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.commerce-announcement-source,
+.commerce-announcement-preview {
+  margin-block: 14px;
+}
+
+.commerce-announcement-source textarea {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.commerce-announcement-preview {
+  min-block-size: 12rem;
+  padding: 16px;
+  border: 1px solid var(--ant-color-border);
+  border-radius: 8px;
+}
