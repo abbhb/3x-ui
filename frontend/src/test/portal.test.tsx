@@ -40,9 +40,11 @@ const plan = {
 };
 beforeEach(() => {
   sessionStorage.clear();
+  window.location.hash = '#/plans';
   window.X_UI_BASE_PATH = '/';
 });
 afterEach(() => {
+  window.location.hash = '';
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
