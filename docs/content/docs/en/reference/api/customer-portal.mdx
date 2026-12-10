@@ -8,8 +8,17 @@ _openapi:
     - ./public/openapi.json
   toc:
     - depth: 2
-      title: Read portal availability
-      url: '#read-portal-availability'
+      title: Read portal availability and the custom dashboard cover version
+      url: '#read-portal-availability-and-the-custom-dashboard-cover-version'
+    - depth: 2
+      title: Read the uploaded cover when the portal is enabled
+      url: '#read-the-uploaded-cover-when-the-portal-is-enabled'
+    - depth: 2
+      title: List published announcements with the latest first
+      url: '#list-published-announcements-with-the-latest-first'
+    - depth: 2
+      title: Read one published announcement and its sanitized HTML
+      url: '#read-one-published-announcement-and-its-sanitized-html'
     - depth: 2
       title: Register with an invitation; does not create a proxy
       url: '#register-with-an-invitation-does-not-create-a-proxy'
@@ -54,8 +63,14 @@ _openapi:
       url: '#rotate-proxy-credentials-and-revoke-old-subscription-identities'
   structuredData:
     headings:
-      - content: Read portal availability
-        id: read-portal-availability
+      - content: Read portal availability and the custom dashboard cover version
+        id: read-portal-availability-and-the-custom-dashboard-cover-version
+      - content: Read the uploaded cover when the portal is enabled
+        id: read-the-uploaded-cover-when-the-portal-is-enabled
+      - content: List published announcements with the latest first
+        id: list-published-announcements-with-the-latest-first
+      - content: Read one published announcement and its sanitized HTML
+        id: read-one-published-announcement-and-its-sanitized-html
       - content: Register with an invitation; does not create a proxy
         id: register-with-an-invitation-does-not-create-a-proxy
       - content: Sign in to a customer account
@@ -94,7 +109,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/api/portal/config","method":"get"},{"path":"/api/portal/register","method":"post"},{"path":"/api/portal/token","method":"post"},{"path":"/api/portal/me","method":"get"},{"path":"/api/portal/plans","method":"get"},{"path":"/api/portal/wallet/transactions","method":"get"},{"path":"/api/portal/purchase","method":"post"},{"path":"/api/portal/password/change","method":"post"},{"path":"/api/portal/mgma","method":"post"},{"path":"/api/portal/mgma","method":"delete"},{"path":"/api/portal/subscription-links","method":"get"},{"path":"/api/portal/subscription-links","method":"post"},{"path":"/api/portal/subscription-links/{id}","method":"get"},{"path":"/api/portal/subscription-links/{id}","method":"delete"},{"path":"/api/portal/subscription/regenerate","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/api/portal/config","method":"get"},{"path":"/api/portal/cover","method":"get"},{"path":"/api/portal/announcements","method":"get"},{"path":"/api/portal/announcements/{id}","method":"get"},{"path":"/api/portal/register","method":"post"},{"path":"/api/portal/token","method":"post"},{"path":"/api/portal/me","method":"get"},{"path":"/api/portal/plans","method":"get"},{"path":"/api/portal/wallet/transactions","method":"get"},{"path":"/api/portal/purchase","method":"post"},{"path":"/api/portal/password/change","method":"post"},{"path":"/api/portal/mgma","method":"post"},{"path":"/api/portal/mgma","method":"delete"},{"path":"/api/portal/subscription-links","method":"get"},{"path":"/api/portal/subscription-links","method":"post"},{"path":"/api/portal/subscription-links/{id}","method":"get"},{"path":"/api/portal/subscription-links/{id}","method":"delete"},{"path":"/api/portal/subscription/regenerate","method":"post"}]} showTitle />
     </>
   );
 }

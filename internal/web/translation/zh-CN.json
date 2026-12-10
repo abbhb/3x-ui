@@ -2801,6 +2801,8 @@
       "portalSubscriptionGroup": "订阅",
       "portalDurationFilter": "按有效期筛选",
       "portalAllDurations": "全部",
+      "portalDays": "{count} 天",
+      "portalDays_one": "{count} 天",
       "portalDays_other": "{count} 天",
       "portalPlanQuota": "套餐流量",
       "portalValidity": "有效期",

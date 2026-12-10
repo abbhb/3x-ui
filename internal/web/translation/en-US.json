@@ -2802,6 +2802,7 @@
       "portalDurationFilter": "Filter by validity period",
       "portalAllDurations": "All",
       "portalDays_one": "{count} day",
+      "portalDays": "{count} days",
       "portalDays_other": "{count} days",
       "portalPlanQuota": "Traffic allowance",
       "portalValidity": "Validity",
