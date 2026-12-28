@@ -178,8 +178,12 @@ func (s *Service) Render(config map[string]any, projection Projection, legacy bo
 	}
 	local := proxies
 	inboundNames := map[string][]string{}
+	hosts := map[int][]map[string]any{}
 	for _, p := range proxies {
 		inboundID := number(p["_mgma-inbound-id"])
+		if id, ok := p["_mgma-host-id"].(NativeHostID); ok {
+			hosts[int(id)] = append(hosts[int(id)], p)
+		}
 		delete(p, "_mgma-host-id")
 		delete(p, "_mgma-inbound-id")
 		if inboundID > 0 {
@@ -197,11 +201,20 @@ func (s *Service) Render(config map[string]any, projection Projection, legacy bo
 	if err != nil {
 		return err
 	}
+	var fallback *clientFallback
 	if policy.Enabled && !legacy {
 		doc, e := policyDocument(policy)
 		if e != nil {
 			return e
 		}
+		if projection.Client != nil && !s.Shadowrocket {
+			options, err := clientFallbacks(doc)
+			if err != nil {
+				return err
+			}
+			fallback = options[projection.Client.Id]
+		}
+		delete(doc, clientFallbackKey)
 		for key, value := range doc {
 			config[key] = value
 		}
@@ -270,6 +283,7 @@ func (s *Service) Render(config map[string]any, projection Projection, legacy bo
 	}
 	externalGroups := []map[string]any{}
 	sourceNames := []string{}
+	var entries []string
 	for _, overlay := range projection.Sources {
 		name := allocateName(overlay.GroupName, "source:"+strconv.Itoa(overlay.ID), used)
 		members := []string{}
@@ -280,6 +294,9 @@ func (s *Service) Render(config map[string]any, projection Projection, legacy bo
 			}
 			base := "外部 · " + name + " / " + p["name"].(string)
 			p["name"] = allocateName(base, strconv.Itoa(overlay.ID)+":"+strconv.Itoa(index), used)
+			if fallback != nil && fallback.Chain != nil && overlay.ID == fallback.Chain.SourceID && raw.Proxy["name"] == fallback.Chain.Entry {
+				entries = append(entries, p["name"].(string))
+			}
 			local = append(local, p)
 			members = append(members, p["name"].(string))
 		}
@@ -362,7 +379,10 @@ func (s *Service) Render(config map[string]any, projection Projection, legacy bo
 	groups = append(groups, externalGroups...)
 	config["proxy-groups"] = groups
 	config["proxies"] = local
-	if policy.Enabled && !legacy && policy.SecureDNS && !s.SuppressSecureDNS {
+	if fallback != nil {
+		fallback.apply(config, policy.PrimaryGroup, hosts, entries, used)
+	}
+	if policy.Enabled && !legacy && policy.SecureDNS && !s.Shadowrocket {
 		var settings model.PortalSettings
 		if e := s.DB.First(&settings, 1).Error; e != nil && !errors.Is(e, gorm.ErrRecordNotFound) {
 			return e

@@ -7,7 +7,7 @@ import (
 // Only native entries carry this Go type. Imported YAML cannot claim an inbound's hop.
 type nativeInboundTag string
 
-const inboundDialerMarker = "_3xui-mihomo-inbound"
+const inboundDialerMarker = subscriptioncompat.InboundDialerMarker
 
 // Add hops after plan, group and name projection. A hop is delivered only if the
 // final profile still contains its native landing, and is never added to a selector.
