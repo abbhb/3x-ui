@@ -49,7 +49,7 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool) (stri
 	if err != nil {
 		return "", "", err
 	}
-	compat := &subscriptioncompat.Service{DB: database.GetDB(), SuppressSecureDNS: s.shadowrocket}
+	compat := &subscriptioncompat.Service{DB: database.GetDB(), Shadowrocket: s.shadowrocket}
 	projection, err := compat.Projection(subId)
 	if err != nil {
 		return "", "", err
@@ -481,6 +481,9 @@ func (s *SubClashService) getProxies(subReq *SubService, inbound *model.Inbound,
 		proxy := s.buildProxy(subReq, &workingInbound, client, workingStream, extPrxy)
 		if len(proxy) > 0 {
 			proxy["_mgma-inbound-id"] = inbound.Id
+			if id, ok := extPrxy["_mgma-host-id"].(float64); ok && extPrxy["isHost"] == true && id > 0 {
+				proxy["_mgma-host-id"] = subscriptioncompat.NativeHostID(id)
+			}
 			proxy[inboundDialerMarker] = nativeInboundTag(inbound.Tag)
 			// Host-only mihomo knob: ip-version is a top-level proxy field, set
 			// last so it cannot be clobbered. Absent for legacy externalProxy.

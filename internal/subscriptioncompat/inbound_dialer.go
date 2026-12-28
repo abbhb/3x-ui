@@ -15,6 +15,9 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 )
 
+// InboundDialerMarker identifies native landings awaiting their inbound's first hop.
+const InboundDialerMarker = "_3xui-mihomo-inbound"
+
 // Each credential belongs to its native inbound. Generic inbound edits and node
 // sync cannot overwrite the read-only model field. Only this service writes it.
 const (

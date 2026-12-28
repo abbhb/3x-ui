@@ -260,7 +260,8 @@ func hostToExternalProxyMap(h *model.Host, defaultDest string, defaultPort int) 
 		// Marks this as a host (not a legacy externalProxy) entry so host-only
 		// behaviors (e.g. reality SNI/fp override) apply without touching the
 		// legacy externalProxy path. Not emitted into output.
-		"isHost": true,
+		"isHost":        true,
+		"_mgma-host-id": h.Id,
 	}
 	sni := h.Sni
 	if h.OverrideSniFromAddress {

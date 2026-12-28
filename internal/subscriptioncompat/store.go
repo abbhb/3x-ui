@@ -17,10 +17,10 @@ import (
 )
 
 type Service struct {
-	ParseSource       func([]byte) (Snapshot, error)
-	SuppressSecureDNS bool
-	DB                *gorm.DB
-	Fetch             func(context.Context, string) ([]byte, error)
+	ParseSource  func([]byte) (Snapshot, error)
+	Shadowrocket bool
+	DB           *gorm.DB
+	Fetch        func(context.Context, string) ([]byte, error)
 }
 
 type SourceInput struct {
