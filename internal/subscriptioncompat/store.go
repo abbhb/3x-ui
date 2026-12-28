@@ -356,6 +356,27 @@ func (s *Service) publish(tx *gorm.DB, row *model.SubscriptionSource, snapshot S
 		return err
 	}
 	referenced := map[int]bool{}
+	// As for an explicit plan grant, keep the identity of ranked public
+	// nodes across a temporary absence from an upstream snapshot.
+	if row.OwnerAccountID == nil {
+		policy, err := (&Service{DB: tx}).Policy()
+		if err != nil {
+			return err
+		}
+		doc, err := policyDocument(policy)
+		if err != nil {
+			return err
+		}
+		priorities, err := nodePriorities(doc)
+		if err != nil {
+			return err
+		}
+		for _, rank := range priorities {
+			if rank.SourceID == row.ID {
+				referenced[rank.NodeID] = true
+			}
+		}
+	}
 	if err := eachPlan(tx, func(p model.PortalPlan) error {
 		for _, sel := range p.ExternalSelections {
 			if sel.SourceID == row.ID {

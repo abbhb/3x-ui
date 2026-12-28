@@ -201,19 +201,19 @@ func (s *Service) Render(config map[string]any, projection Projection, legacy bo
 	if err != nil {
 		return err
 	}
-	var fallback *clientFallback
+	var fallback fallbackPolicy
 	if policy.Enabled && !legacy {
 		doc, e := policyDocument(policy)
 		if e != nil {
 			return e
 		}
-		if projection.Client != nil && !s.Shadowrocket {
-			options, err := clientFallbacks(doc)
+		if !s.Shadowrocket {
+			fallback, err = resolveFallback(doc, projection.Client)
 			if err != nil {
 				return err
 			}
-			fallback = options[projection.Client.Id]
 		}
+		delete(doc, prioritiesKey)
 		delete(doc, clientFallbackKey)
 		for key, value := range doc {
 			config[key] = value
@@ -283,7 +283,7 @@ func (s *Service) Render(config map[string]any, projection Projection, legacy bo
 	}
 	externalGroups := []map[string]any{}
 	sourceNames := []string{}
-	var entries []string
+	entries := map[externalRef][]string{}
 	for _, overlay := range projection.Sources {
 		name := allocateName(overlay.GroupName, "source:"+strconv.Itoa(overlay.ID), used)
 		members := []string{}
@@ -294,8 +294,13 @@ func (s *Service) Render(config map[string]any, projection Projection, legacy bo
 			}
 			base := "外部 · " + name + " / " + p["name"].(string)
 			p["name"] = allocateName(base, strconv.Itoa(overlay.ID)+":"+strconv.Itoa(index), used)
-			if fallback != nil && fallback.Chain != nil && overlay.ID == fallback.Chain.SourceID && raw.Proxy["name"] == fallback.Chain.Entry {
-				entries = append(entries, p["name"].(string))
+			if len(fallback.rows) > 0 {
+				ref := externalRef{source: overlay.ID, legacyEntry: raw.Proxy["name"].(string)}
+				entries[ref] = append(entries[ref], p["name"].(string))
+				if !overlay.Private && raw.ID > 0 {
+					ref = externalRef{source: overlay.ID, node: raw.ID}
+					entries[ref] = append(entries[ref], p["name"].(string))
+				}
 			}
 			local = append(local, p)
 			members = append(members, p["name"].(string))
@@ -379,7 +384,7 @@ func (s *Service) Render(config map[string]any, projection Projection, legacy bo
 	groups = append(groups, externalGroups...)
 	config["proxy-groups"] = groups
 	config["proxies"] = local
-	if fallback != nil {
+	if len(fallback.rows) > 0 {
 		fallback.apply(config, policy.PrimaryGroup, hosts, entries, used)
 	}
 	if policy.Enabled && !legacy && policy.SecureDNS && !s.Shadowrocket {

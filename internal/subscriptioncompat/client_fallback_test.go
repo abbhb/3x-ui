@@ -49,7 +49,7 @@ func TestClientFallbackScope(t *testing.T) {
 		{"wrong source", 12, 5, false, 1, []string{"First"}},
 		{"missing entry", 12, 4, false, 0, []string{"First"}},
 		{"ambiguous entry", 12, 4, false, 2, []string{"First"}},
-		{"no visible hosts", 12, 4, false, 1, []string{"REJECT"}},
+		{"no visible hosts", 12, 4, false, 1, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			config := map[string]any{"proxies": []map[string]any{

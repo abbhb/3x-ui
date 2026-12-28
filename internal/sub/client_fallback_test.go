@@ -97,4 +97,65 @@ func TestClientFallbackSubscription(t *testing.T) {
 	if err != nil || strings.Contains(shadow, "Fallback") || strings.Contains(shadow, "x-client-fallbacks") {
 		t.Fatalf("unexpected Shadowrocket output: %v", err)
 	}
+
+	// Switch to shared priorities and exercise changes to the actual plan, not
+	// just the list passed to the policy renderer.
+	selected, err := s.Nodes(source.ID, nil, 1)
+	if err != nil || len(selected) != 1 {
+		t.Fatalf("expected one entry: %v", err)
+	}
+	shared, err := s.Policy()
+	if err != nil {
+		t.Fatal(err)
+	}
+	shared.Document = fmt.Sprintf(`{"proxy-groups":[{"name":"Primary","type":"select","proxies":["__MGMA_LOCAL_NODES__"]},{"name":"Next","type":"select","proxies":["Primary"]}],"rules":["MATCH,Primary"],"x-node-priorities":[{"priority":30,"host-id":%d},{"priority":10,"host-id":%d},{"priority":20,"host-id":%d,"source-id":%d,"node-id":%d,"name":%q}]}`, landing.Id, first.Id, landing.Id, source.ID, selected[0].ID, chain)
+	if _, err = s.SavePolicy(shared); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name     string
+		ids      []int
+		external bool
+		want     []string
+	}{
+		{"full", []int{first.Id, landing.Id, other.Id}, true, []string{label(first), chain, label(landing)}},
+		{"no landing", []int{first.Id}, true, []string{label(first)}},
+		{"no jump", []int{landing.Id, other.Id}, false, []string{label(landing)}},
+		{"manual only", []int{other.Id}, false, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			current := plan
+			current.HostIDs = tc.ids
+			if !tc.external {
+				current.ExternalSelections = nil
+			}
+			if err := db.Save(&current).Error; err != nil {
+				t.Fatal(err)
+			}
+			result, _, err := NewSubClashService(false, "", false, NewSubService("")).GetClash(client.SubID, "panel.test")
+			if err != nil {
+				t.Fatal(err)
+			}
+			cfg.Groups = nil
+			cfg.Proxies = nil
+			if err := yaml.Unmarshal([]byte(result), &cfg); err != nil {
+				t.Fatal(err)
+			}
+			if len(cfg.Groups) < 2 || strings.Contains(result, "x-node-priorities") || strings.Contains(result, chain) != slices.Contains(tc.want, chain) {
+				t.Fatal("unexpected relay or metadata")
+			}
+			for _, h := range []*model.Host{first, landing, other} {
+				if strings.Contains(result, h.Address) != slices.Contains(tc.ids, h.Id) {
+					t.Fatalf("visibility mismatch for %s", h.Remark)
+				}
+			}
+			if tc.want == nil {
+				if cfg.Groups[1].Name != "Next" || !slices.Equal(cfg.Groups[0].Proxies, []string{label(other)}) {
+					t.Fatal("original selection not preserved")
+				}
+			} else if cfg.Groups[1].Type != "fallback" || !slices.Equal(cfg.Groups[1].Proxies, tc.want) || cfg.Groups[0].Proxies[0] != cfg.Groups[1].Name {
+				t.Fatalf("wrong priority order: %+v", cfg.Groups)
+			}
+		})
+	}
 }

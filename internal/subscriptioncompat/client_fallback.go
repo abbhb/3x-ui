@@ -3,8 +3,6 @@ package subscriptioncompat
 import (
 	"bytes"
 	"encoding/json"
-	"maps"
-	"slices"
 )
 
 // NativeHostID is stamped only by the local renderer. A numeric ID in imported
@@ -66,51 +64,4 @@ func clientFallbacks(doc map[string]any) (map[int]*clientFallback, error) {
 		byClient[f.ClientID] = f
 	}
 	return byClient, nil
-}
-
-// Resolve only hosts already emitted into this client's primary selector.
-// Missing or ambiguous entries must never substitute a source-wide selector.
-func (f *clientFallback) apply(config map[string]any, primary string, hosts map[int][]map[string]any, entries []string, used map[string]bool) {
-	groups := mapList(config["proxy-groups"])
-	idx := slices.IndexFunc(groups, func(g map[string]any) bool { return g["name"] == primary && g["type"] == "select" })
-	if idx < 0 {
-		return
-	}
-	manual := stringList(groups[idx]["proxies"])
-	visible := map[string]bool{}
-	for _, n := range manual {
-		visible[n] = true
-	}
-	var members []string
-	for _, id := range f.Hosts {
-		for _, p := range hosts[id] {
-			if name, _ := p["name"].(string); visible[name] {
-				members = append(members, name)
-			}
-		}
-	}
-	name := allocateName(f.Name, "fallback", used)
-	if c := f.Chain; c != nil && len(entries) == 1 && len(hosts[c.HostID]) == 1 {
-		landing := hosts[c.HostID][0]
-		if at := slices.Index(manual, landing["name"].(string)); at >= 0 {
-			chain := maps.Clone(landing)
-			// Only the original landing gets the inbound's standalone hop.
-			delete(chain, InboundDialerMarker)
-			label := allocateName(c.Name, "fallback-chain", used)
-			chain["name"], chain["dialer-proxy"] = label, entries[0]
-			config["proxies"] = append(mapList(config["proxies"]), chain)
-			manual = slices.Insert(manual, at, label)
-			members = append(members, label)
-		}
-	}
-	if len(members) == 0 {
-		members = []string{"REJECT"}
-	}
-	groups[idx]["proxies"] = slices.Insert(manual, 0, name)
-	group := map[string]any{
-		"name": name, "type": "fallback", "proxies": members,
-		"url": "https://cp.cloudflare.com/generate_204", "expected-status": 204,
-		"interval": 60, "timeout": 5000, "lazy": false, "max-failed-times": 2,
-	}
-	config["proxy-groups"] = slices.Insert(groups, idx+1, group)
 }

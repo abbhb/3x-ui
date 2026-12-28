@@ -77,7 +77,7 @@ func ValidatePolicy(policy model.SubscriptionPolicy) error {
 	if err != nil {
 		return ErrInvalid
 	}
-	if !allowedKeys(doc, "mixed-port port socks-port allow-lan bind-address mode log-level ipv6 external-controller unified-delay global-client-fingerprint experimental profile geodata-mode geox-url geo-auto-update geo-update-interval dns tun hosts sniffer find-process-mode tcp-concurrent keep-alive-interval keep-alive-idle disable-keep-alive authentication skip-auth-prefixes proxy-groups rule-providers rules clash-for-android "+clientFallbackKey) {
+	if !allowedKeys(doc, "mixed-port port socks-port allow-lan bind-address mode log-level ipv6 external-controller unified-delay global-client-fingerprint experimental profile geodata-mode geox-url geo-auto-update geo-update-interval dns tun hosts sniffer find-process-mode tcp-concurrent keep-alive-interval keep-alive-idle disable-keep-alive authentication skip-auth-prefixes proxy-groups rule-providers rules clash-for-android "+clientFallbackKey+" "+prioritiesKey) {
 		return ErrInvalid
 	}
 	if value, exists := doc["geodata-mode"]; exists {
@@ -109,6 +109,13 @@ func ValidatePolicy(policy model.SubscriptionPolicy) error {
 	}
 	if _, err := clientFallbacks(doc); err != nil {
 		return err
+	}
+	rows, err := nodePriorities(doc)
+	if err != nil {
+		return err
+	}
+	if len(rows) > 0 && !slices.ContainsFunc(groups, func(g map[string]any) bool { return g["name"] == policy.PrimaryGroup && g["type"] == "select" }) {
+		return ErrInvalid
 	}
 	if !names[policy.PrimaryGroup] {
 		return ErrInvalid
