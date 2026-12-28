@@ -3,6 +3,7 @@ import type { ComponentType } from 'react';
 import {
   ApiOutlined,
   ReadOutlined,
+  OrderedListOutlined,
   ClusterOutlined,
   CloudServerOutlined,
   CrownOutlined,
@@ -29,6 +30,7 @@ const ServiceHostsPage = lazy(() => import('@/pages/service-hosts/ServiceHostsPa
 const TrafficDiagnosticsPage = lazy(
   () => import('@/pages/traffic-diagnostics/TrafficDiagnosticsPage'),
 );
+const NodePrioritiesPage = lazy(() => import('@/pages/subscriptions/NodePrioritiesPage'));
 const CommercePage = lazy(() => import('@/pages/commerce/CommercePage'));
 const SettingsPage = lazy(() => import('@/pages/settings/SettingsPage'));
 const XrayPage = lazy(() => import('@/pages/xray/XrayPage'));
@@ -122,6 +124,13 @@ export const PANEL_ROUTES: PanelRoute[] = [
     titleKey: 'menu.groups',
     icon: TagsOutlined,
     component: GroupsPage,
+  },
+  {
+    group: 'management',
+    path: '/node-priorities',
+    titleKey: 'pages.subscriptionCompat.nodePriorities',
+    icon: OrderedListOutlined,
+    component: NodePrioritiesPage,
   },
   {
     group: 'management',
