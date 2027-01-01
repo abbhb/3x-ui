@@ -110,8 +110,16 @@
     "saveQr": "ذخیره QR"
   },
   "menu": {
-    "access": "دسترسی",
-    "management": "مدیریت",
+    "sections": {
+      "users": "کاربران و طرح‌ها",
+      "subscriptions": "اشتراک‌ها و مسیرها",
+      "services": "سرویس‌ها و هدایت",
+      "operations": "عملیات و عیب‌یابی",
+      "system": "سیستم و پرتال",
+      "help": "راهنما و درباره"
+    },
+    "portalAccounts": "حساب‌های پرتال",
+    "portalSettings": "تنظیمات پرتال",
     "accessGuide": "راهنمای اتصال",
     "console": "کنسول",
     "adminLogin": "ورود مدیر",
@@ -134,8 +142,7 @@
     "pinSidebar": "ثابت کردن نوار کناری",
     "unpinSidebar": "برداشتن تثبیت نوار کناری",
     "subFormats": "Sub Formats",
-    "serviceHosts": "Service hosts",
-    "commerce": "Portal & commerce"
+    "serviceHosts": "Service hosts"
   },
   "pages": {
     "login": {
@@ -1131,6 +1138,13 @@
       "removeFromGroupResult": "{count} کاربر از {name} حذف شد."
     },
     "nodes": {
+      "byService": "بر اساس گره سرویس",
+      "manageEntries": "ویرایش و مرتب‌سازی",
+      "entriesHint": "گره را باز کنید تا نقاط اتصال هر ورودی را ببینید. تعداد شامل نقاط غیرفعال هم می‌شود. مسیرهای قابل مشاهده به مجوزها و تنظیمات اشتراک بستگی دارند.",
+      "unassignedEntries": "بدون ورودی متناظر",
+      "entriesUnavailable": "اطلاعات ورودی یا نقطه اتصال در دسترس نیست. تعداد موقتاً پنهان شد.",
+      "namesUnavailable": "نام گره‌ها در دسترس نیست. شناسه‌ها نمایش داده می‌شوند.",
+      "hiddenEntry": "پنهان",
       "addNode": "افزودن نود",
       "editNode": "ویرایش نود",
       "totalNodes": "کل نودها",

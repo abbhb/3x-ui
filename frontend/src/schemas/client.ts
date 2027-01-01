@@ -126,6 +126,7 @@ export type TuicServerOption = z.infer<typeof TuicServerOptionSchema>;
 
 export const InboundOptionSchema = z
   .object({
+    enable: z.boolean().optional(),
     id: z.number(),
     remark: z.string().optional(),
     tag: z.string().optional(),

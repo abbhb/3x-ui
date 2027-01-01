@@ -72,7 +72,7 @@
     },
     "plan": {
       "title": "Enable the portal and configure a plan",
-      "body": "Under Portal and commerce, enable the portal and check its public subscription URL. Open Choose entries in the plan editor. Select an inbound to see its entries and how each is granted. You can grant individual entries or include all current and future entries on the inbound. Confirm the selection, then save the plan.",
+      "body": "Under System & portal → Portal settings, enable the portal and check its public subscription URL. Open Choose entries in the plan editor. Select an inbound to see its entries and how each is granted. You can grant individual entries or include all current and future entries on the inbound. Confirm the selection, then save the plan.",
       "link": "Configure plans"
     },
     "account": {
@@ -83,7 +83,7 @@
     "portal": {
       "title": "Collect the link in the portal",
       "body": "Sign in to the customer portal, open Subscription link and generate a link. Import it in the client application, refresh and connect. Observe the expiry or single-use setting shown by the portal and request another link when needed.",
-      "link": "Open portal and commerce"
+      "link": "Open portal accounts"
     }
   }
 }

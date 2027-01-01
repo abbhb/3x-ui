@@ -28,6 +28,8 @@ import {
 } from '@ant-design/icons';
 import type { z } from 'zod';
 
+import { serviceLabel } from '@/lib/serviceNodes';
+import { EntryList } from '../nodes/ServiceEntries';
 import AppSidebar from '@/layouts/AppSidebar';
 import { selectTagRender } from '@/components/form/SelectTag';
 import { useTheme } from '@/hooks/useTheme';
@@ -141,7 +143,11 @@ export function ConnectionsPanel({
           value={node}
           allowClear
           onChange={setNode}
-          options={reports.map((r) => ({ value: r.nodeId, label: r.name }))}
+          options={reports.map((r) => ({
+            value: r.nodeId,
+            label: serviceLabel({ id: r.nodeId, name: r.name }),
+            title: r.name,
+          }))}
           style={{ minWidth: 200 }}
         />
       </Space>
@@ -165,7 +171,10 @@ export function ConnectionsPanel({
               render: (v: string) => new Date(v).toLocaleString(),
             },
             { title: label('user'), dataIndex: 'user' },
-            { title: label('service'), dataIndex: 'service' },
+            {
+              title: label('service'),
+              render: (_, r) => serviceLabel({ id: r.nodeId, name: r.service }),
+            },
             {
               title: label('direction'),
               render: (_, r) => (
@@ -324,7 +333,7 @@ export default function ServiceHostsPage() {
     { value: 0, label: label('panelCore') },
     ...nodes
       .filter((node) => !node.transitive)
-      .map((node) => ({ value: node.id, label: node.name || String(node.id) })),
+      .map((node) => ({ value: node.id, label: serviceLabel(node), title: node.name })),
   ].map((node) => ({ ...node, disabled: used.has(node.value) && used.get(node.value) !== hostId }));
   const saved = (id?: number) => {
     void client.invalidateQueries({ queryKey: ['serviceHosts'] });
@@ -363,7 +372,11 @@ export default function ServiceHostsPage() {
             {
               title: label('services'),
               render: (_, host) =>
-                host.services.map((instance) => <Tag key={instance.id}>{instance.name}</Tag>),
+                host.services.map((instance) => (
+                  <Tag key={instance.id} title={instance.name}>
+                    {serviceLabel(instance)}
+                  </Tag>
+                )),
             },
             { title: label('note'), dataIndex: 'note' },
           ]}
@@ -397,7 +410,12 @@ export default function ServiceHostsPage() {
                     dataSource={detail.data.services}
                     pagination={false}
                     columns={[
-                      { title: label('service'), dataIndex: 'name' },
+                      {
+                        title: label('service'),
+                        render: (_, service) => (
+                          <span title={service.name}>{serviceLabel(service)}</span>
+                        ),
+                      },
                       { title: label('controlAddress'), dataIndex: 'address' },
                       { title: label('status'), dataIndex: 'status' },
                       { title: label('coreStatus'), dataIndex: 'xrayState' },
@@ -405,6 +423,9 @@ export default function ServiceHostsPage() {
                         title: t('pages.xray.service'),
                         render: (_, service) => (
                           <Space>
+                            <Link to={`/hosts?view=nodes&node=${service.id}`}>
+                              {t('menu.hosts')}
+                            </Link>
                             <Link to={xrayPageUrl('/outbound', service.id)}>
                               {t('menu.outbounds')}
                             </Link>
@@ -447,7 +468,11 @@ export default function ServiceHostsPage() {
                         {
                           title: label('service'),
                           render: (_, line) =>
-                            detail.data?.services.find((s) => s.id === line.nodeId)?.name,
+                            serviceLabel(
+                              detail.data?.services.find((s) => s.id === line.nodeId) ?? {
+                                id: line.nodeId,
+                              },
+                            ),
                         },
                         {
                           title: t('protocol'),
@@ -455,24 +480,19 @@ export default function ServiceHostsPage() {
                         },
                         {
                           title: label('entries'),
-                          render: (_, line) =>
-                            line.endpoints.length ? (
-                              <Space orientation="vertical" size={4}>
-                                {line.endpoints.map((entry) => (
-                                  <span key={entry.id}>
-                                    <Tag>{entry.family}</Tag>
-                                    {entry.name} ·{' '}
-                                    {entry.family === 'IPv6'
-                                      ? `[${entry.address.replace(/^\[|\]$/g, '')}]`
-                                      : entry.address}
-                                    :{entry.port}
-                                    {entry.disabled && <Tag>{label('disabled')}</Tag>}
-                                  </span>
-                                ))}
-                              </Space>
-                            ) : (
-                              label('noEntry')
-                            ),
+                          render: (_, line) => (
+                            <EntryList
+                              showAddress
+                              entries={line.endpoints.map((entry) => ({
+                                id: entry.id,
+                                remark: entry.name,
+                                family: entry.family,
+                                address: entry.address,
+                                port: entry.port,
+                                isDisabled: entry.disabled,
+                              }))}
+                            />
+                          ),
                         },
                       ]}
                     />
@@ -484,7 +504,7 @@ export default function ServiceHostsPage() {
                     <NativeEgressPanel
                       key={service.id}
                       nodeId={service.id}
-                      name={service.name}
+                      name={serviceLabel(service)}
                       config={nativeConfigs[index]?.data}
                       error={nativeConfigs[index]?.error}
                       loading={nativeConfigs[index]?.isLoading ?? false}

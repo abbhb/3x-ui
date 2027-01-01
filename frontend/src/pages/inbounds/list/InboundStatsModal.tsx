@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Tag } from 'antd';
 
+import { serviceLabel } from '@/lib/serviceNodes';
 import { SizeFormatter, IntlUtil, ColorUtils } from '@/utils';
 import { InfinityIcon } from '@/components/ui';
 import type { NodeRecord } from '@/api/queries/useNodesQuery';
@@ -103,7 +104,7 @@ export default function InboundStatsModal({
                 <Tag color="default">{t('pages.inbounds.localPanel')}</Tag>
               ) : nodesById.get(record.nodeId) ? (
                 <Tag color={nodesById.get(record.nodeId)!.status === 'online' ? 'blue' : 'red'}>
-                  {nodesById.get(record.nodeId)!.name}
+                  {serviceLabel(nodesById.get(record.nodeId)!)}
                 </Tag>
               ) : (
                 <Tag color="orange">#{record.nodeId}</Tag>

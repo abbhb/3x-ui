@@ -35,7 +35,7 @@ import { formatPanelVersion } from '@/lib/panel-version';
 import { pauseAnimationsUntilLeave, useTheme } from '@/hooks/useTheme';
 import { useAllSettings } from '@/api/queries/useAllSettings';
 import { useCommandPalette } from '@/components/command-palette/useCommandPalette';
-import { PANEL_ROUTES } from '@/routes/panelRoutes';
+import { PANEL_NAVIGATION, PANEL_GROUPS, panelDestination, panelLink } from '@/routes/panelRoutes';
 import './AppSidebar.css';
 
 const DONATE_URL = 'https://donate.sanaei.dev/';
@@ -50,6 +50,7 @@ const SIDER_WIDTH = 220;
 const SIDEBAR_PINNED_KEY = 'sidebar-pinned';
 
 let hoveredAcrossRemounts = false;
+let expandedGroups: string[] = [];
 
 function DonateButton({ ariaLabel }: { ariaLabel: string }) {
   return (
@@ -135,7 +136,8 @@ function ThemeCycleButton({
 
 function readSidebarPinned() {
   try {
-    return localStorage.getItem(SIDEBAR_PINNED_KEY) === 'true';
+    const saved = localStorage.getItem(SIDEBAR_PINNED_KEY);
+    return saved === null ? window.innerWidth >= 1200 : saved === 'true';
   } catch {
     return false;
   }
@@ -263,32 +265,32 @@ export default function AppSidebar() {
 
   const settingsActive = pathname === '/settings';
   const xrayActive = pathname === '/xray';
+  const destination = panelDestination(pathname, search);
   const selectedKey = settingsActive
     ? `/settings${hash || '#general'}`
     : xrayActive
       ? `/xray${hash || '#basic'}`
-      : pathname === ''
-        ? '/'
-        : pathname;
+      : destination;
 
-  const group = PANEL_ROUTES.find((route) => route.path === (pathname || '/'))?.group;
+  const group = PANEL_NAVIGATION.find((route) => route.path === destination)?.group;
   const activeKeys = () => [
     ...(group ? [group] : []),
     ...(settingsActive || xrayActive ? [pathname] : []),
   ];
-  const [openKeys, setOpenKeys] = useState<string[]>(activeKeys);
-  const [lastRoute, setLastRoute] = useState(pathname + hash);
-  if (lastRoute !== pathname + hash) {
-    setLastRoute(pathname + hash);
-    setOpenKeys(activeKeys());
+  const [openKeys, setOpenKeys] = useState<string[]>(() => [
+    ...new Set([...expandedGroups, ...activeKeys()]),
+  ]);
+  const [lastRoute, setLastRoute] = useState(selectedKey);
+  if (lastRoute !== selectedKey) {
+    setLastRoute(selectedKey);
+    setOpenKeys([...new Set([...openKeys, ...activeKeys()])]);
   }
 
-  const navItems = (['access', 'management'] as const).map((section) => ({
+  const navItems = PANEL_GROUPS.map(({ key: section, icon: Icon }) => ({
     key: section,
-    icon:
-      section === 'access' ? <ApartmentOutlined aria-hidden /> : <ControlOutlined aria-hidden />,
-    label: section === 'access' ? t('menu.access') : t('menu.management'),
-    children: PANEL_ROUTES.filter((route) => route.group === section).map((route) => ({
+    icon: <Icon aria-hidden />,
+    label: t(`menu.sections.${section}`),
+    children: PANEL_NAVIGATION.filter((route) => route.group === section).map((route) => ({
       key: route.path,
       icon: <route.icon aria-hidden />,
       label: t(route.titleKey),
@@ -302,8 +304,8 @@ export default function AppSidebar() {
   }));
   const utilItems = [{ key: LOGOUT_KEY, icon: <LogoutOutlined aria-hidden />, label: t('logout') }];
   const onOpenChange = (keys: string[]) => {
-    const opened = keys.find((key) => !openKeys.includes(key));
-    setOpenKeys(opened === 'access' || opened === 'management' ? [opened] : keys);
+    expandedGroups = keys.filter((key) => PANEL_GROUPS.some((group) => group.key === key));
+    setOpenKeys(keys);
   };
 
   const openLink = useCallback(
@@ -319,7 +321,7 @@ export default function AppSidebar() {
       navigate(
         scoped
           ? `${path}?nodeId=${encodeURIComponent(selected)}${fragment ? `#${fragment}` : ''}`
-          : key,
+          : panelLink(key),
       );
     },
     [navigate, search],

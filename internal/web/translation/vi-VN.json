@@ -110,8 +110,16 @@
     "saveQr": "Lưu QR"
   },
   "menu": {
-    "access": "Kết nối",
-    "management": "Quản lý",
+    "sections": {
+      "users": "Người dùng và gói",
+      "subscriptions": "Đăng ký và tuyến",
+      "services": "Dịch vụ và chuyển tiếp",
+      "operations": "Vận hành và chẩn đoán",
+      "system": "Hệ thống và cổng",
+      "help": "Trợ giúp và giới thiệu"
+    },
+    "portalAccounts": "Tài khoản cổng",
+    "portalSettings": "Cài đặt cổng",
     "accessGuide": "Hướng dẫn kết nối",
     "console": "Bảng điều khiển",
     "adminLogin": "Đăng nhập quản trị",
@@ -134,8 +142,7 @@
     "pinSidebar": "Ghim thanh bên",
     "unpinSidebar": "Bỏ ghim thanh bên",
     "subFormats": "Sub Formats",
-    "serviceHosts": "Service hosts",
-    "commerce": "Portal & commerce"
+    "serviceHosts": "Service hosts"
   },
   "pages": {
     "login": {
@@ -1131,6 +1138,13 @@
       "removeFromGroupResult": "Đã xóa {count} client khỏi {name}."
     },
     "nodes": {
+      "byService": "Theo nút dịch vụ",
+      "manageEntries": "Sửa và sắp xếp",
+      "entriesHint": "Mở nút để xem các điểm truy cập của từng kết nối vào. Tổng số bao gồm cả điểm đã tắt. Các tuyến hiển thị tùy thuộc vào quyền và cài đặt đăng ký.",
+      "unassignedEntries": "Không có kết nối vào phù hợp",
+      "entriesUnavailable": "Không tải được kết nối vào hoặc điểm truy cập. Tạm ẩn số lượng.",
+      "namesUnavailable": "Không có tên nút. Đang hiển thị ID nút.",
+      "hiddenEntry": "Đã ẩn",
       "addNode": "Thêm nút",
       "editNode": "Sửa node",
       "totalNodes": "Tổng số nút",

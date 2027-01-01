@@ -22,6 +22,8 @@ import {
 } from '@ant-design/icons';
 
 import NodeHistoryPanel from './NodeHistoryPanel';
+import { serviceLabel, type EntryLine } from '@/lib/serviceNodes';
+import { EntryLines, EntrySummary } from './ServiceEntries';
 import type { NodeRecord } from '@/api/queries/useNodesQuery';
 import { isPanelUpdateAvailable } from '@/lib/panel-version';
 import { activateOnKey } from '@/utils/a11y';
@@ -29,6 +31,7 @@ import './NodeList.css';
 
 interface NodeListProps {
   nodes: NodeRecord[];
+  entries?: Map<number, EntryLine[]>;
   loading?: boolean;
   isMobile?: boolean;
   latestVersion?: string;
@@ -56,6 +59,32 @@ interface NodeRow extends NodeRecord {
 function nodeDetailHref(nodeId: number, path = ''): string {
   const base = (window.X_UI_BASE_PATH || '/').replace(/\/+$/, '');
   return `${base}/admin${path}?node=${nodeId}`;
+}
+
+function NodeDetails({ node, lines }: { node: NodeRecord; lines?: EntryLine[] }) {
+  return (
+    <div className="service-node-details">
+      {node.name && node.name !== serviceLabel(node) && <strong>{node.name}</strong>}
+      {node.remark && <div className="entry-muted">{node.remark}</div>}
+      {lines && <EntryLines lines={lines} serviceName={node.name} />}
+      <NodeHistoryPanel node={node} />
+    </div>
+  );
+}
+
+function NodeEntriesLink({
+  node,
+  entries,
+}: {
+  node: NodeRecord;
+  entries?: Map<number, EntryLine[]>;
+}) {
+  if (!entries || node.transitive) return null;
+  return (
+    <a className="node-entries-link" href={nodeDetailHref(node.id, '/hosts') + '&view=nodes'}>
+      <EntrySummary lines={entries.get(node.id) ?? []} />
+    </a>
+  );
 }
 
 function badgeStatus(status?: string): BadgeProps['status'] {
@@ -179,6 +208,7 @@ function useRelativeTime() {
 
 export default function NodeList({
   nodes,
+  entries,
   loading = false,
   isMobile = false,
   latestVersion = '',
@@ -204,7 +234,8 @@ export default function NodeList({
   // which parent it is reached through (#4983); the master walks one level only.
   const nameByGuid = useMemo(() => {
     const m = new Map<string, string>();
-    for (const n of nodes) if (n.guid && !n.transitive) m.set(n.guid, n.name || n.guid);
+    for (const n of nodes)
+      if (n.guid && !n.transitive) m.set(n.guid, n.name ? serviceLabel(n) : n.guid);
     return m;
   }, [nodes]);
 
@@ -352,13 +383,15 @@ export default function NodeList({
                 record.name
               ) : (
                 <>
-                  <a href={nodeDetailHref(record.id, '/service-hosts')}>{record.name}</a>
+                  <a title={record.name} href={nodeDetailHref(record.id, '/service-hosts')}>
+                    {serviceLabel(record)}
+                  </a>
                   {' · '}
                   <a href={nodeDetailHref(record.id)}>{t('menu.dashboard')}</a>
                 </>
               )}
             </span>
-            {record.remark && <span className="remark">{record.remark}</span>}
+            <NodeEntriesLink node={record} entries={entries} />
           </div>
         ),
       },
@@ -557,6 +590,7 @@ export default function NodeList({
       onDelete,
       onUpdateNode,
       nameByGuid,
+      entries,
     ],
   );
 
@@ -593,12 +627,14 @@ export default function NodeList({
           ),
         }}
         expandable={{
-          expandedRowRender: (record) => <NodeHistoryPanel node={record} />,
+          expandedRowRender: (record) => (
+            <NodeDetails node={record} lines={entries?.get(record.id)} />
+          ),
           rowExpandable: (record) => !record.transitive,
         }}
       />
     ),
-    [dataSource, columns, loading, selectedIds, onSelectionChange, t],
+    [dataSource, columns, entries, loading, selectedIds, onSelectionChange, t],
   );
 
   return (
@@ -665,10 +701,11 @@ export default function NodeList({
                       <StatusDot status={record.status} xrayState={record.xrayState} />
                       <a
                         className="node-name"
+                        title={record.name}
                         href={nodeDetailHref(record.id, '/service-hosts')}
                         onClick={(event) => event.stopPropagation()}
                       >
-                        {record.name}
+                        {serviceLabel(record)}
                       </a>
                       <div className="card-actions">
                         <a href={nodeDetailHref(record.id)}>{t('menu.dashboard')}</a>
@@ -749,9 +786,10 @@ export default function NodeList({
                       </div>
                     </div>
 
+                    <NodeEntriesLink node={record} entries={entries} />
                     {expandedIds.has(record.id) && (
                       <div className="card-history">
-                        <NodeHistoryPanel node={record} />
+                        <NodeDetails node={record} lines={entries?.get(record.id)} />
                       </div>
                     )}
                   </div>

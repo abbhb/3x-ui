@@ -27,6 +27,7 @@ import {
   SearchOutlined,
 } from '@ant-design/icons';
 
+import { serviceLabel } from '@/lib/serviceNodes';
 import { HttpUtil } from '@/utils';
 import { activateOnKey } from '@/utils/a11y';
 
@@ -93,7 +94,11 @@ export default function InboundList({
     () => [
       { value: 'all' as const, label: t('pages.clients.filters.nodes') },
       { value: 0, label: t('pages.clients.filters.localPanel') },
-      ...Array.from(nodesById.values()).map((n) => ({ value: n.id, label: n.name || `#${n.id}` })),
+      ...Array.from(nodesById.values()).map((n) => ({
+        value: n.id,
+        label: serviceLabel(n),
+        title: n.name,
+      })),
     ],
     [nodesById, t],
   );

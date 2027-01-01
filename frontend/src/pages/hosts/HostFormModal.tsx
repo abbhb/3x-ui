@@ -24,6 +24,7 @@ import {
 } from '@ant-design/icons';
 import { Controller, FormProvider, useForm, useWatch } from 'react-hook-form';
 
+import { serviceLabel } from '@/lib/serviceNodes';
 import type { HostRecord } from '@/api/queries/useHostsQuery';
 import { BulkAddHostSchema, type BulkAddHostValues } from '@/schemas/api/host';
 import type { InboundOption } from '@/schemas/client';
@@ -157,7 +158,11 @@ export default function HostFormModal({
     () =>
       nodes
         .filter((n) => n.guid)
-        .map((n) => ({ value: n.guid as string, label: n.name || n.remark || (n.guid as string) })),
+        .map((n) => ({
+          value: n.guid as string,
+          label: n.name ? serviceLabel(n) : n.remark || (n.guid as string),
+          title: n.name,
+        })),
     [nodes],
   );
 

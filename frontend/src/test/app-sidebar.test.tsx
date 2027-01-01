@@ -75,17 +75,17 @@ test('labels the palette shortcut with the modifier the platform actually uses',
   expect(chip?.textContent).toBe('CtrlK');
 });
 
-test('opens the active group on a deep link and lets the operator fold it or switch groups', async () => {
+test('opens the active group on a deep link and lets the operator fold it or keep multiple groups open', async () => {
   localStorage.setItem('sidebar-pinned', 'true');
   await renderSidebar('/clients?clientId=7');
-  const access = screen.getByRole('menuitem', { name: 'Access' });
-  const management = screen.getByRole('menuitem', { name: 'Management' });
+  const access = screen.getByRole('menuitem', { name: 'Users & plans' });
+  const management = screen.getByRole('menuitem', { name: 'Services & forwarding' });
   expect(access.getAttribute('aria-expanded')).toBe('true');
   expect(management.getAttribute('aria-expanded')).toBe('false');
   fireEvent.click(access);
   expect(access.getAttribute('aria-expanded')).toBe('false');
   fireEvent.click(access);
   fireEvent.click(management);
-  expect(access.getAttribute('aria-expanded')).toBe('false');
+  expect(access.getAttribute('aria-expanded')).toBe('true');
   expect(management.getAttribute('aria-expanded')).toBe('true');
 });

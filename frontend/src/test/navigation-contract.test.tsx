@@ -4,7 +4,12 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { PALETTE_KEYWORDS } from '@/components/command-palette/CommandPalette';
-import { PANEL_ROUTES, PANEL_ROUTE_PATHS } from '@/routes/panelRoutes';
+import {
+  PANEL_NAVIGATION,
+  PANEL_ROUTE_PATHS,
+  panelDestination,
+  panelLink,
+} from '@/routes/panelRoutes';
 import { routes } from '@/routes';
 
 // Four hand-kept nav lists let a page go missing from the sidebar or fall back to the "3X-UI"
@@ -37,6 +42,18 @@ describe('panel navigation', () => {
     expect(childPaths.sort()).toEqual([...PANEL_ROUTE_PATHS].sort());
   });
 
+  it('keeps entry grouping separate from editing and resolves old commerce links', () => {
+    expect(panelLink('/hosts')).toBe('/hosts?view=nodes');
+    expect(panelDestination('/hosts', '?view=nodes&node=4')).toBe('/hosts');
+    expect(panelDestination('/commerce', '?source=5&tab=external')).toBe('/commerce?tab=external');
+    expect(panelDestination('/commerce', '?tab=policy&account=123')).toBe('/commerce');
+    expect(panelDestination('/commerce', '?tab=routes')).toBe('/commerce');
+    for (const { path } of PANEL_NAVIGATION) {
+      const url = new URL(path, 'http://localhost');
+      expect(panelDestination(url.pathname, url.search)).toBe(path);
+    }
+  });
+
   it('translates every title key', () => {
     const enKeys = new Set(
       flattenKeys(
@@ -46,7 +63,7 @@ describe('panel navigation', () => {
         >,
       ),
     );
-    for (const route of PANEL_ROUTES) {
+    for (const route of PANEL_NAVIGATION) {
       expect(enKeys.has(route.titleKey)).toBe(true);
     }
   });

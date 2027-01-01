@@ -110,8 +110,16 @@
     "saveQr": "保存二维码"
   },
   "menu": {
-    "access": "接入",
-    "management": "管理",
+    "sections": {
+      "users": "用户与套餐",
+      "subscriptions": "订阅与线路",
+      "services": "服务与转发",
+      "operations": "运维与诊断",
+      "system": "系统与门户",
+      "help": "帮助与关于"
+    },
+    "portalAccounts": "门户账号",
+    "portalSettings": "门户设置",
     "accessGuide": "接入指引",
     "console": "控制台",
     "adminLogin": "管理员登录",
@@ -119,8 +127,8 @@
     "dashboard": "系统状态",
     "inbounds": "入站",
     "clients": "客户端",
-    "groups": "分组",
-    "nodes": "节点",
+    "groups": "客户端分组",
+    "nodes": "服务节点",
     "settings": "面板设置",
     "xray": "Xray 配置",
     "routing": "路由",
@@ -134,8 +142,7 @@
     "pinSidebar": "固定侧边栏",
     "unpinSidebar": "取消固定侧边栏",
     "subFormats": "Sub Formats",
-    "serviceHosts": "服务主机",
-    "commerce": "门户与交易"
+    "serviceHosts": "服务主机"
   },
   "pages": {
     "login": {
@@ -1131,6 +1138,13 @@
       "removeFromGroupResult": "已从 {name} 移除 {count} 个客户端。"
     },
     "nodes": {
+      "byService": "按服务节点",
+      "manageEntries": "编辑与排序",
+      "entriesHint": "展开节点查看各入站关联的订阅入口。统计包含已停用的入口，用户实际可见的线路还取决于授权和订阅设置。",
+      "unassignedEntries": "未匹配到入站",
+      "entriesUnavailable": "未能加载入站或入口，暂时无法统计。",
+      "namesUnavailable": "未能加载节点名称，暂时显示节点编号。",
+      "hiddenEntry": "隐藏",
       "addNode": "添加节点",
       "editNode": "编辑节点",
       "totalNodes": "节点总数",
@@ -3085,7 +3099,7 @@
       "downAddress": "下行地址",
       "upAddress": "上行地址",
       "policyHelp": "这些是面板维护的策略，不接受外部订阅覆盖。修改后客户端需更新订阅。",
-      "nodePriorities": "节点优先级",
+      "nodePriorities": "故障转移顺序",
       "priority": "优先级",
       "priorityHelp": "数字越小越优先。只对用户已获授权且在列表中的节点做故障转移，清空优先级即可退出。修改将在下次更新 Mihomo 订阅时生效。",
       "fallbackOrder": "全局故障转移顺序",

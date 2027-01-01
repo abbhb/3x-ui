@@ -110,8 +110,16 @@
     "saveQr": "QR'ı kaydet"
   },
   "menu": {
-    "access": "Erişim",
-    "management": "Yönetim",
+    "sections": {
+      "users": "Kullanıcılar ve planlar",
+      "subscriptions": "Abonelik ve rotalar",
+      "services": "Servis ve yönlendirme",
+      "operations": "İşletim ve tanılama",
+      "system": "Sistem ve portal",
+      "help": "Yardım ve bilgi"
+    },
+    "portalAccounts": "Portal hesapları",
+    "portalSettings": "Portal ayarları",
     "accessGuide": "Erişim kılavuzu",
     "console": "Konsol",
     "adminLogin": "Yönetici girişi",
@@ -134,8 +142,7 @@
     "pinSidebar": "Kenar çubuğunu sabitle",
     "unpinSidebar": "Kenar çubuğu sabitlemesini kaldır",
     "subFormats": "Abonelik Formatları",
-    "serviceHosts": "Service hosts",
-    "commerce": "Portal & commerce"
+    "serviceHosts": "Service hosts"
   },
   "pages": {
     "login": {
@@ -1131,6 +1138,13 @@
       "removeFromGroupResult": "{name} grubundan {count} kullanıcı çıkarıldı."
     },
     "nodes": {
+      "byService": "Servis düğümüne göre",
+      "manageEntries": "Düzenle ve sırala",
+      "entriesHint": "Girişlere bağlı uç noktaları görmek için düğümü genişletin. Sayılara devre dışı olanlar da dahildir. Görünen rotalar yetkilere ve abonelik ayarlarına bağlıdır.",
+      "unassignedEntries": "Eşleşmeyen giriş",
+      "entriesUnavailable": "Giriş veya uç nokta verileri alınamadı. Sayılar geçici olarak gizlendi.",
+      "namesUnavailable": "Düğüm adları alınamadı. Kimlikler gösteriliyor.",
+      "hiddenEntry": "Gizli",
       "addNode": "Düğüm Ekle",
       "editNode": "Düğümü Düzenle",
       "totalNodes": "Toplam Düğüm",

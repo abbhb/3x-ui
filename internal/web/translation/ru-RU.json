@@ -110,8 +110,16 @@
     "saveQr": "Сохранить QR"
   },
   "menu": {
-    "access": "Подключение",
-    "management": "Управление",
+    "sections": {
+      "users": "Пользователи и тарифы",
+      "subscriptions": "Подписки и маршруты",
+      "services": "Сервисы и пересылка",
+      "operations": "Диагностика",
+      "system": "Система и портал",
+      "help": "Справка"
+    },
+    "portalAccounts": "Аккаунты портала",
+    "portalSettings": "Настройки портала",
     "accessGuide": "Руководство по подключению",
     "console": "Консоль",
     "adminLogin": "Вход администратора",
@@ -134,8 +142,7 @@
     "pinSidebar": "Закрепить боковую панель",
     "unpinSidebar": "Открепить боковую панель",
     "subFormats": "Форматы подписки",
-    "serviceHosts": "Service hosts",
-    "commerce": "Portal & commerce"
+    "serviceHosts": "Service hosts"
   },
   "pages": {
     "login": {
@@ -1131,6 +1138,13 @@
       "removeFromGroupResult": "Удалено {count} клиент(ов) из {name}."
     },
     "nodes": {
+      "byService": "По узлам",
+      "manageEntries": "Изменить порядок",
+      "entriesHint": "Разверните узел для просмотра адресов входящих подключений. В общее число входят отключённые адреса. Доступные маршруты зависят от прав и настроек подписки.",
+      "unassignedEntries": "Нет привязки ко входу",
+      "entriesUnavailable": "Данные входов или адресов недоступны. Счётчики временно скрыты.",
+      "namesUnavailable": "Имена недоступны. Показаны ID узлов.",
+      "hiddenEntry": "Скрыто",
       "addNode": "Добавить узел",
       "editNode": "Изменить узел",
       "totalNodes": "Всего узлов",

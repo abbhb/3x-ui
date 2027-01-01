@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Select, Typography, message } from 'antd';
 
+import { serviceLabel } from '@/lib/serviceNodes';
 import { HttpUtil } from '@/utils';
 import { SelectAllClearButtons, selectTagRender } from '@/components/form';
 import { buildClonePayload, pickClonePort } from '@/lib/xray/inbound-clone';
@@ -44,7 +45,8 @@ export default function CloneInboundModal({
           // Only online nodes are deployable targets: nodes report `unknown`
           // until their first heartbeat, and the backend refuses any status
           // other than online.
-          label: `${n.name}${n.status === 'online' ? '' : ` (${n.status || 'offline'})`}`,
+          title: n.name,
+          label: `${serviceLabel(n)}${n.status === 'online' ? '' : ` (${n.status || 'offline'})`}`,
           disabled: n.status !== 'online',
         })),
     ],

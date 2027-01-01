@@ -110,8 +110,16 @@
     "saveQr": "QR を保存"
   },
   "menu": {
-    "access": "接続",
-    "management": "管理",
+    "sections": {
+      "users": "ユーザーとプラン",
+      "subscriptions": "購読と経路",
+      "services": "サービスと転送",
+      "operations": "運用と診断",
+      "system": "システムとポータル",
+      "help": "ヘルプと情報"
+    },
+    "portalAccounts": "ポータルアカウント",
+    "portalSettings": "ポータル設定",
     "accessGuide": "接続ガイド",
     "console": "コンソール",
     "adminLogin": "管理者ログイン",
@@ -134,8 +142,7 @@
     "pinSidebar": "サイドバーを固定",
     "unpinSidebar": "サイドバーの固定を解除",
     "subFormats": "Sub Formats",
-    "serviceHosts": "Service hosts",
-    "commerce": "Portal & commerce"
+    "serviceHosts": "Service hosts"
   },
   "pages": {
     "login": {
@@ -1131,6 +1138,13 @@
       "removeFromGroupResult": "{count} クライアントを {name} から外しました。"
     },
     "nodes": {
+      "byService": "サービスノード別",
+      "manageEntries": "編集と並べ替え",
+      "entriesHint": "ノードを展開するとインバウンドごとの接続先が表示されます。件数には無効な接続先も含まれます。ユーザーに表示される経路は権限と購読設定によって決まります。",
+      "unassignedEntries": "対応するインバウンドなし",
+      "entriesUnavailable": "インバウンドまたは接続先を取得できないため、件数を非表示にしています。",
+      "namesUnavailable": "ノード名を取得できないため、ID を表示しています。",
+      "hiddenEntry": "非表示",
       "addNode": "ノードを追加",
       "editNode": "ノード編集",
       "totalNodes": "ノード総数",

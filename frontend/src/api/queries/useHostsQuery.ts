@@ -15,10 +15,11 @@ async function fetchHosts(): Promise<HostRecord[]> {
   return Array.isArray(validated.obj) ? validated.obj : [];
 }
 
-export function useHostsQuery() {
+export function useHostsQuery(enabled = true) {
   const query = useQuery({
     queryKey: keys.hosts.list(),
     queryFn: fetchHosts,
+    enabled,
   });
 
   const hosts = useMemo(() => query.data ?? [], [query.data]);

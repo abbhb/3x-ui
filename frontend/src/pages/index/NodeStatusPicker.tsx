@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Select } from 'antd';
 
+import { serviceLabel } from '@/lib/serviceNodes';
 import { useNodesQuery } from '@/api/queries/useNodesQuery';
 
 export default function NodeStatusPicker() {
@@ -21,7 +22,11 @@ export default function NodeStatusPicker() {
         loading={loading}
         options={[
           { value: '', label: t('pages.serviceHosts.panelCore') },
-          ...options.map(({ id, name }) => ({ value: String(id), label: name || String(id) })),
+          ...options.map((node) => ({
+            value: String(node.id),
+            label: serviceLabel(node),
+            title: node.name,
+          })),
         ]}
         labelRender={({ label }) => label ?? t('noData')}
         onChange={(value) => setParams(value ? { node: value } : {})}
