@@ -20,6 +20,7 @@ import {
   Tag,
 } from 'antd';
 
+import { serviceLabel } from '@/lib/serviceNodes';
 import { useTheme } from '@/hooks/useTheme';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useXraySetting } from '@/hooks/useXraySetting';
@@ -368,7 +369,8 @@ function XrayEditor({
                         { value: 0, label: t('pages.xray.localService') },
                         ...nodes.map((node) => ({
                           value: node.id,
-                          label: node.name,
+                          label: serviceLabel(node),
+                          title: node.name,
                           disabled: !node.enable,
                         })),
                       ]}

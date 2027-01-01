@@ -17,6 +17,7 @@ import {
 import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
 
+import { serviceLabel } from '@/lib/serviceNodes';
 import { selectTagRender } from '@/components/form';
 import type { InboundOption } from '@/hooks/useClients';
 import type { NodeRecord } from '@/schemas/node';
@@ -74,7 +75,7 @@ export default function FilterDrawer({
   const nodeOptions = useMemo(
     () => [
       { value: 0, label: t('pages.clients.filters.localPanel') },
-      ...nodes.map((n) => ({ value: n.id, label: n.name || `#${n.id}` })),
+      ...nodes.map((n) => ({ value: n.id, label: serviceLabel(n), title: n.name })),
     ],
     [nodes, t],
   );

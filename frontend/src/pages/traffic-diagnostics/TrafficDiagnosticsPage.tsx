@@ -26,6 +26,7 @@ import { DownloadOutlined, ReloadOutlined } from '@ant-design/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import { z } from 'zod';
 
+import { serviceLabel } from '@/lib/serviceNodes';
 import AppSidebar from '@/layouts/AppSidebar';
 import { useTheme } from '@/hooks/useTheme';
 import { withBasePath } from '@/api/http-init';
@@ -296,7 +297,7 @@ function ServiceDiagnostics({
     { value: 0, label: label('local') },
     ...nodes
       .filter((node) => !node.transitive && node.enable)
-      .map((node) => ({ value: node.id, label: node.name })),
+      .map((node) => ({ value: node.id, label: serviceLabel(node), title: node.name })),
   ];
 
   return (

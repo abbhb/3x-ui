@@ -110,8 +110,16 @@
     "saveQr": "Uložiť QR kód"
   },
   "menu": {
-    "access": "Pripojenie",
-    "management": "Správa",
+    "sections": {
+      "users": "Používatelia a plány",
+      "subscriptions": "Odbery a trasy",
+      "services": "Služby a presmerovanie",
+      "operations": "Správa a diagnostika",
+      "system": "Systém a portál",
+      "help": "Pomoc a informácie"
+    },
+    "portalAccounts": "Účty portálu",
+    "portalSettings": "Nastavenia portálu",
     "accessGuide": "Sprievodca pripojením",
     "console": "Konzola",
     "adminLogin": "Prihlásenie správcu",
@@ -134,8 +142,7 @@
     "pinSidebar": "Pripnúť bočné menu",
     "unpinSidebar": "Odopnúť bočné menu",
     "subFormats": "Formáty odberu",
-    "serviceHosts": "Service hosts",
-    "commerce": "Portal & commerce"
+    "serviceHosts": "Service hosts"
   },
   "pages": {
     "login": {
@@ -1253,6 +1260,13 @@
       "dragToReorder": "Presunutím zmeníte poradie {name}"
     },
     "nodes": {
+      "byService": "Podľa uzla služby",
+      "manageEntries": "Upraviť a zoradiť",
+      "entriesHint": "Rozbaľte uzol a zobrazte adresy jednotlivých vstupov. Počet zahŕňa aj vypnuté adresy. Viditeľné trasy závisia od oprávnení a nastavení odberu.",
+      "unassignedEntries": "Bez priradeného vstupu",
+      "entriesUnavailable": "Údaje o vstupoch alebo adresách nie sú dostupné. Počty sú dočasne skryté.",
+      "namesUnavailable": "Názvy uzlov nie sú dostupné. Zobrazujú sa ID.",
+      "hiddenEntry": "Skryté",
       "addNode": "Pridať server",
       "editNode": "Upraviť server",
       "totalNodes": "Počet serverov",

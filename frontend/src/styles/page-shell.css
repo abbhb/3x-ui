@@ -229,3 +229,14 @@ body.dark .ant-dropdown-menu-item-divider {
     padding: 8px;
   }
 }
+
+/* Keep the fixed 40px drawer handle clear of the first node card and view switch. */
+@media (max-width: 768px) {
+  .nodes-page .content-area {
+    padding-top: 60px;
+  }
+  .hosts-page .host-view-picker {
+    margin: 8px 0 18px 52px;
+    max-width: calc(100% - 52px);
+  }
+}

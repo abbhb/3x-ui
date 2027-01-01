@@ -142,3 +142,19 @@
   align-items: center;
   gap: 8px;
 }
+
+.node-entries-link {
+  display: block;
+  padding: 4px 0;
+}
+.node-entries-link:hover .service-entry-summary {
+  color: var(--ant-color-primary);
+}
+.service-node-details {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: min(100%, 74vw);
+}
+.service-node-details > .entry-muted {
+  margin-bottom: 8px;
+}

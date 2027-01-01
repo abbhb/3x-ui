@@ -110,8 +110,16 @@
     "saveQr": "Salvar QR"
   },
   "menu": {
-    "access": "Acesso",
-    "management": "Administração",
+    "sections": {
+      "users": "Usuários e planos",
+      "subscriptions": "Assinaturas e rotas",
+      "services": "Serviços e repasse",
+      "operations": "Operação e diagnóstico",
+      "system": "Sistema e portal",
+      "help": "Ajuda e informações"
+    },
+    "portalAccounts": "Contas do portal",
+    "portalSettings": "Ajustes do portal",
     "accessGuide": "Guia de acesso",
     "console": "Console",
     "adminLogin": "Login do administrador",
@@ -134,8 +142,7 @@
     "pinSidebar": "Fixar barra lateral",
     "unpinSidebar": "Desafixar barra lateral",
     "subFormats": "Sub Formats",
-    "serviceHosts": "Service hosts",
-    "commerce": "Portal & commerce"
+    "serviceHosts": "Service hosts"
   },
   "pages": {
     "login": {
@@ -1131,6 +1138,13 @@
       "removeFromGroupResult": "Removidos {count} cliente(s) de {name}."
     },
     "nodes": {
+      "byService": "Por nó de serviço",
+      "manageEntries": "Editar e ordenar",
+      "entriesHint": "Expanda um nó para ver os destinos de cada entrada. O total inclui os desativados. As permissões e as configurações da assinatura definem as rotas visíveis.",
+      "unassignedEntries": "Sem entrada associada",
+      "entriesUnavailable": "Dados de entradas ou destinos indisponíveis. Totais ocultos temporariamente.",
+      "namesUnavailable": "Nomes indisponíveis. Exibindo os IDs dos nós.",
+      "hiddenEntry": "Oculto",
       "addNode": "Adicionar nó",
       "editNode": "Editar nó",
       "totalNodes": "Total de nós",

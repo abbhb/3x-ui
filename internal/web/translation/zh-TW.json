@@ -110,8 +110,16 @@
     "saveQr": "儲存 QR 碼"
   },
   "menu": {
-    "access": "接入",
-    "management": "管理",
+    "sections": {
+      "users": "用戶與方案",
+      "subscriptions": "訂閱與線路",
+      "services": "服務與轉發",
+      "operations": "維運與診斷",
+      "system": "系統與門戶",
+      "help": "說明與關於"
+    },
+    "portalAccounts": "門戶帳號",
+    "portalSettings": "門戶設定",
     "accessGuide": "接入指引",
     "console": "控制台",
     "adminLogin": "管理員登入",
@@ -119,8 +127,8 @@
     "dashboard": "系統狀態",
     "inbounds": "入站",
     "clients": "客戶端",
-    "groups": "群組",
-    "nodes": "節點",
+    "groups": "客戶端群組",
+    "nodes": "服務節點",
     "settings": "面板設定",
     "xray": "Xray 設定",
     "routing": "路由",
@@ -128,14 +136,13 @@
     "apiDocs": "API 文件",
     "donate": "捐贈",
     "sponsors": "贊助商",
-    "hosts": "主機",
+    "hosts": "訂閱入口",
     "docs": "文件",
     "openMenu": "開啟選單",
     "pinSidebar": "固定側邊欄",
     "unpinSidebar": "取消固定側邊欄",
     "subFormats": "Sub Formats",
-    "serviceHosts": "Service hosts",
-    "commerce": "Portal & commerce"
+    "serviceHosts": "Service hosts"
   },
   "pages": {
     "login": {
@@ -1131,6 +1138,13 @@
       "removeFromGroupResult": "已從 {name} 移除 {count} 個客戶端。"
     },
     "nodes": {
+      "byService": "依服務節點",
+      "manageEntries": "編輯與排序",
+      "entriesHint": "展開節點查看各入站的訂閱入口。計數包含已停用的入口，用戶實際可見的線路取決於授權和訂閱設定。",
+      "unassignedEntries": "未對應到入站",
+      "entriesUnavailable": "無法讀取入站或入口，暫時隱藏計數。",
+      "namesUnavailable": "無法讀取節點名稱，暫以編號顯示。",
+      "hiddenEntry": "已隱藏",
       "addNode": "新增節點",
       "editNode": "編輯節點",
       "totalNodes": "節點總數",

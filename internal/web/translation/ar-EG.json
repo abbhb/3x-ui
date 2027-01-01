@@ -110,8 +110,16 @@
     "saveQr": "حفظ QR"
   },
   "menu": {
-    "access": "الاتصال",
-    "management": "الإدارة",
+    "sections": {
+      "users": "المستخدمون والباقات",
+      "subscriptions": "الاشتراكات والمسارات",
+      "services": "الخدمات وإعادة التوجيه",
+      "operations": "التشغيل والتشخيص",
+      "system": "النظام والبوابة",
+      "help": "المساعدة والمعلومات"
+    },
+    "portalAccounts": "حسابات البوابة",
+    "portalSettings": "إعدادات البوابة",
     "accessGuide": "دليل الاتصال",
     "console": "لوحة التحكم",
     "adminLogin": "تسجيل دخول المسؤول",
@@ -134,8 +142,7 @@
     "pinSidebar": "تثبيت الشريط الجانبي",
     "unpinSidebar": "إلغاء تثبيت الشريط الجانبي",
     "subFormats": "Sub Formats",
-    "serviceHosts": "Service hosts",
-    "commerce": "Portal & commerce"
+    "serviceHosts": "Service hosts"
   },
   "pages": {
     "login": {
@@ -1131,6 +1138,13 @@
       "removeFromGroupResult": "تمت إزالة {count} عميل من {name}."
     },
     "nodes": {
+      "byService": "حسب عقدة الخدمة",
+      "manageEntries": "تعديل وترتيب",
+      "entriesHint": "وسّع العقدة لعرض نقاط الاتصال لكل مدخل. يشمل العدد النقاط المعطلة. تحدد الأذونات وإعدادات الاشتراك المسارات المتاحة للمستخدم.",
+      "unassignedEntries": "بدون مدخل مطابق",
+      "entriesUnavailable": "بيانات المداخل أو نقاط الاتصال غير متاحة. تم إخفاء الأعداد مؤقتًا.",
+      "namesUnavailable": "أسماء العقد غير متاحة. يتم عرض المعرفات.",
+      "hiddenEntry": "مخفي",
       "addNode": "إضافة نود",
       "editNode": "تحرير العقدة",
       "totalNodes": "إجمالي النودز",

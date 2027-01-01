@@ -110,8 +110,16 @@
     "saveQr": "Save QR"
   },
   "menu": {
-    "access": "Access",
-    "management": "Management",
+    "sections": {
+      "users": "Users & plans",
+      "subscriptions": "Subscriptions & entries",
+      "services": "Services & forwarding",
+      "operations": "Operations & diagnostics",
+      "system": "System & portal",
+      "help": "Help & about"
+    },
+    "portalAccounts": "Portal accounts",
+    "portalSettings": "Portal settings",
     "accessGuide": "Access guide",
     "console": "Console",
     "adminLogin": "Administrator sign-in",
@@ -134,8 +142,7 @@
     "pinSidebar": "Pin sidebar",
     "unpinSidebar": "Unpin sidebar",
     "subFormats": "Sub Formats",
-    "serviceHosts": "Service hosts",
-    "commerce": "Portal & commerce"
+    "serviceHosts": "Service hosts"
   },
   "pages": {
     "login": {
@@ -1253,6 +1260,13 @@
       "dragToReorder": "Drag to reorder {name}"
     },
     "nodes": {
+      "byService": "By service node",
+      "manageEntries": "Edit & reorder",
+      "entriesHint": "Expand a node to see its inbound bindings. Counts include disabled entries. Access grants and subscription settings determine what a user receives.",
+      "unassignedEntries": "Unmatched inbound",
+      "entriesUnavailable": "Inbound or entry data is unavailable. Counts are temporarily hidden.",
+      "namesUnavailable": "Node names are unavailable. Showing node IDs.",
+      "hiddenEntry": "Hidden",
       "addNode": "Add Node",
       "editNode": "Edit Node",
       "totalNodes": "Total Nodes",

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Popover, Switch, Tag, Tooltip, type TableColumnType } from 'antd';
 import { TeamOutlined } from '@ant-design/icons';
 
+import { serviceLabel } from '@/lib/serviceNodes';
 import { SizeFormatter, IntlUtil, ColorUtils } from '@/utils';
 import { InfinityIcon } from '@/components/ui';
 import { useDatepicker } from '@/hooks/useDatepicker';
@@ -65,7 +66,8 @@ export function useInboundColumns({
 
     const nodeName = (record: DBInboundRecord) => {
       if (record.nodeId == null) return t('pages.inbounds.localPanel');
-      return nodesById.get(record.nodeId)?.name || `node #${record.nodeId}`;
+      const node = nodesById.get(record.nodeId);
+      return node ? serviceLabel(node) : `node #${record.nodeId}`;
     };
 
     const clientTotal = (record: DBInboundRecord) =>
@@ -180,7 +182,11 @@ export function useInboundColumns({
           if (!node) {
             return <Tag color="orange">node #{record.nodeId}</Tag>;
           }
-          return <Tag color={node.status === 'online' ? 'blue' : 'red'}>{node.name}</Tag>;
+          return (
+            <Tag title={node.name} color={node.status === 'online' ? 'blue' : 'red'}>
+              {serviceLabel(node)}
+            </Tag>
+          );
         },
       });
     }

@@ -1,3 +1,4 @@
+import { serviceLabel } from '@/lib/serviceNodes';
 import { NativeSelect } from '@/components/form/NativeSelect';
 import { useEffect, useRef, useState, useId } from 'react';
 import type { KeyboardEvent } from 'react';
@@ -706,7 +707,8 @@ export default function InboundFormModal({
               value: n.id,
               // Same rule as the clone target picker: only online is
               // deployable (`unknown` = no heartbeat yet).
-              label: `${n.name}${n.status === 'online' ? '' : ` (${n.status || 'offline'})`}`,
+              title: n.name,
+              label: `${serviceLabel(n)}${n.status === 'online' ? '' : ` (${n.status || 'offline'})`}`,
               disabled: n.status !== 'online',
             }))}
           />

@@ -37,7 +37,7 @@ import { activateOnKey } from '@/utils/a11y';
 import { useInboundOptions } from '@/api/queries/useInboundOptions';
 import { useAllSettings } from '@/api/queries/useAllSettings';
 import { useTheme } from '@/hooks/useTheme';
-import { PANEL_ROUTES } from '@/routes/panelRoutes';
+import { PANEL_NAVIGATION, panelLink } from '@/routes/panelRoutes';
 import type { ClientRecord, InboundOption } from '@/schemas/client';
 import { commandPaletteStore, useCommandPalette } from './useCommandPalette';
 import './CommandPalette.css';
@@ -85,7 +85,7 @@ export const PALETTE_KEYWORDS: Record<string, string[]> = {
     '故障转移',
     '级联',
   ],
-  '/commerce': ['portal', 'wallet', 'purchase', 'plan', 'mgma', '门户', '充值', '套餐'],
+  '/commerce': ['portal', 'wallet', 'purchase', 'mgma', '门户', '充值', '门户与交易'],
   '/groups': ['groups', 'tags', 'batch'],
   '/nodes': ['nodes', 'servers', 'cluster', 'remote nodes'],
   '/service-hosts': ['machines', 'hosts', 'connections', 'ipv6', 'egress'],
@@ -380,8 +380,8 @@ export default function CommandPalette() {
       });
     });
 
-    const pages = PANEL_ROUTES.map((route) => ({
-      path: route.path,
+    const pages = PANEL_NAVIGATION.map((route) => ({
+      path: panelLink(route.path),
       title: t(route.titleKey),
       keywords: PALETTE_KEYWORDS[route.path] ?? [],
       icon: <route.icon aria-hidden />,

@@ -16,6 +16,7 @@ export const RawHostSchema = z
     address: z.string().optional(),
     port: z.number().optional(),
     isDisabled: z.boolean().optional(),
+    isHidden: z.boolean().optional(),
   })
   .loose();
 

@@ -1,3 +1,5 @@
+import { useSearchParams } from 'react-router';
+import EntriesByNode from './EntriesByNode';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -8,6 +10,7 @@ import {
   Layout,
   Modal,
   Result,
+  Segmented,
   Row,
   Spin,
   Statistic,
@@ -28,6 +31,10 @@ import HostFormModal from './HostFormModal';
 
 export default function HostsPage() {
   const { t } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const grouped = params.get('view') === 'nodes';
+  const selected =
+    params.has('node') && /^\d+$/.test(params.get('node')!) ? Number(params.get('node')) : null;
   const { isDark, isUltra, antdThemeConfig } = useTheme();
   const { isMobile } = useMediaQuery();
   const [modal, modalContextHolder] = Modal.useModal();
@@ -36,7 +43,7 @@ export default function HostsPage() {
     setMessageInstance(messageApi);
   }, [messageApi]);
 
-  const { hosts, loading, fetched, fetchError, refetch } = useHostsQuery();
+  const { hosts, loading, fetched, fetchError, refetch } = useHostsQuery(!grouped);
   const { bulkCreate, update, remove, setEnable, reorder, bulkSetEnable, bulkDel } =
     useHostMutations();
   const { data: inboundOptions = [] } = useInboundOptions();
@@ -180,94 +187,113 @@ export default function HostsPage() {
         <AppSidebar />
         <Layout className="content-shell">
           <Layout.Content id="content-layout" className="content-area">
-            <Spin aria-live="off" spinning={!fetched} delay={200} size="large">
-              {!fetched ? (
-                <div className="loading-spacer" />
-              ) : fetchError ? (
-                <Result
-                  status="error"
-                  title={t('somethingWentWrong')}
-                  subTitle={fetchError}
-                  extra={
-                    <Button type="primary" loading={loading} onClick={() => refetch()}>
-                      {t('refresh')}
-                    </Button>
-                  }
-                />
-              ) : (
-                <Row gutter={[isMobile ? 8 : 16, isMobile ? 8 : 12]}>
-                  <Col span={24}>
-                    <Card size="small" hoverable className="summary-card">
-                      <Row gutter={[16, 12]}>
-                        <Col xs={8} sm={8} md={8}>
-                          <Statistic
-                            title={t('pages.hosts.summary.total')}
-                            value={String(summary.total)}
-                            prefix={<GlobalOutlined aria-hidden />}
-                          />
-                        </Col>
-                        <Col xs={8} sm={8} md={8}>
-                          <Statistic
-                            title={t('pages.hosts.summary.enabled')}
-                            value={String(summary.enabled)}
-                            prefix={
-                              <CheckCircleOutlined
-                                aria-hidden
-                                style={{ color: 'var(--ant-color-success)' }}
-                              />
-                            }
-                          />
-                        </Col>
-                        <Col xs={8} sm={8} md={8}>
-                          <Statistic
-                            title={t('pages.hosts.summary.disabled')}
-                            value={String(summary.disabled)}
-                            prefix={
-                              <StopOutlined
-                                aria-hidden
-                                style={{ color: 'var(--ant-color-text-quaternary)' }}
-                              />
-                            }
-                          />
-                        </Col>
-                      </Row>
-                    </Card>
-                  </Col>
+            <Segmented
+              className="host-view-picker"
+              aria-label={t('menu.hosts')}
+              value={grouped ? 'nodes' : 'manage'}
+              options={[
+                { value: 'nodes', label: t('pages.nodes.byService') },
+                { value: 'manage', label: t('pages.nodes.manageEntries') },
+              ]}
+              onChange={(view) => {
+                setSelectedGroupIds([]);
+                setParams(view === 'nodes' ? { view: 'nodes' } : {});
+              }}
+            />
+            {grouped ? (
+              <EntriesByNode key={selected} selected={selected} />
+            ) : (
+              <Spin aria-live="off" spinning={!fetched} delay={200} size="large">
+                {!fetched ? (
+                  <div className="loading-spacer" />
+                ) : fetchError ? (
+                  <Result
+                    status="error"
+                    title={t('somethingWentWrong')}
+                    subTitle={fetchError}
+                    extra={
+                      <Button type="primary" loading={loading} onClick={() => refetch()}>
+                        {t('refresh')}
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <Row gutter={[isMobile ? 8 : 16, isMobile ? 8 : 12]}>
+                    <Col span={24}>
+                      <Card size="small" hoverable className="summary-card">
+                        <Row gutter={[16, 12]}>
+                          <Col xs={8} sm={8} md={8}>
+                            <Statistic
+                              title={t('pages.hosts.summary.total')}
+                              value={String(summary.total)}
+                              prefix={<GlobalOutlined aria-hidden />}
+                            />
+                          </Col>
+                          <Col xs={8} sm={8} md={8}>
+                            <Statistic
+                              title={t('pages.hosts.summary.enabled')}
+                              value={String(summary.enabled)}
+                              prefix={
+                                <CheckCircleOutlined
+                                  aria-hidden
+                                  style={{ color: 'var(--ant-color-success)' }}
+                                />
+                              }
+                            />
+                          </Col>
+                          <Col xs={8} sm={8} md={8}>
+                            <Statistic
+                              title={t('pages.hosts.summary.disabled')}
+                              value={String(summary.disabled)}
+                              prefix={
+                                <StopOutlined
+                                  aria-hidden
+                                  style={{ color: 'var(--ant-color-text-quaternary)' }}
+                                />
+                              }
+                            />
+                          </Col>
+                        </Row>
+                      </Card>
+                    </Col>
 
-                  <Col span={24}>
-                    <HostList
-                      hosts={visibleHosts}
-                      inboundOptions={inboundOptions}
-                      loading={loading}
-                      isMobile={isMobile}
-                      selectedGroupIds={selectedGroupIds}
-                      onSelectionChange={setSelectedGroupIds}
-                      onAdd={onAdd}
-                      onEdit={onEdit}
-                      onDelete={onDelete}
-                      onToggleEnable={onToggleEnable}
-                      onMove={onMove}
-                      onReorder={onReorder}
-                      reordering={pendingOrder !== null}
-                      onBulkEnable={onBulkEnable}
-                      onBulkDelete={onBulkDelete}
-                    />
-                  </Col>
-                </Row>
-              )}
-            </Spin>
+                    <Col span={24}>
+                      <HostList
+                        hosts={visibleHosts}
+                        inboundOptions={inboundOptions}
+                        loading={loading}
+                        isMobile={isMobile}
+                        selectedGroupIds={selectedGroupIds}
+                        onSelectionChange={setSelectedGroupIds}
+                        onAdd={onAdd}
+                        onEdit={onEdit}
+                        onDelete={onDelete}
+                        onToggleEnable={onToggleEnable}
+                        onMove={onMove}
+                        onReorder={onReorder}
+                        reordering={pendingOrder !== null}
+                        onBulkEnable={onBulkEnable}
+                        onBulkDelete={onBulkDelete}
+                      />
+                    </Col>
+                  </Row>
+                )}
+              </Spin>
+            )}
           </Layout.Content>
         </Layout>
 
-        <HostFormModal
-          open={formOpen}
-          mode={formMode}
-          host={formHost}
-          inboundOptions={inboundOptions}
-          existingHosts={hosts}
-          save={onSave}
-          onOpenChange={setFormOpen}
-        />
+        {!grouped && (
+          <HostFormModal
+            open={formOpen}
+            mode={formMode}
+            host={formHost}
+            inboundOptions={inboundOptions}
+            existingHosts={hosts}
+            save={onSave}
+            onOpenChange={setFormOpen}
+          />
+        )}
       </Layout>
     </ConfigProvider>
   );

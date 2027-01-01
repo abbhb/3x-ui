@@ -25,6 +25,7 @@ import {
   ThunderboltOutlined,
 } from '@ant-design/icons';
 
+import { EntryNotice, useServiceEntries } from './ServiceEntries';
 import { useTheme } from '@/hooks/useTheme';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useNodesQuery } from '@/api/queries/useNodesQuery';
@@ -77,6 +78,7 @@ export default function NodesPage() {
     setMessageInstance(messageApi);
   }, [messageApi]);
 
+  const { groups, failed } = useServiceEntries();
   const { nodes, loading, fetched, fetchError, refetch, totals } = useNodesQuery();
   const {
     create,
@@ -358,7 +360,9 @@ export default function NodesPage() {
                   </Col>
 
                   <Col span={24}>
+                    {failed && <EntryNotice failed />}
                     <NodeList
+                      entries={groups?.byNode}
                       nodes={nodes}
                       loading={loading}
                       isMobile={isMobile}

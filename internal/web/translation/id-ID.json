@@ -110,8 +110,16 @@
     "saveQr": "Simpan QR"
   },
   "menu": {
-    "access": "Akses",
-    "management": "Manajemen",
+    "sections": {
+      "users": "Pengguna dan paket",
+      "subscriptions": "Langganan dan rute",
+      "services": "Layanan dan penerusan",
+      "operations": "Operasi dan diagnosis",
+      "system": "Sistem dan portal",
+      "help": "Bantuan dan info"
+    },
+    "portalAccounts": "Akun portal",
+    "portalSettings": "Pengaturan portal",
     "accessGuide": "Panduan akses",
     "console": "Konsol",
     "adminLogin": "Masuk sebagai administrator",
@@ -134,8 +142,7 @@
     "pinSidebar": "Sematkan bilah sisi",
     "unpinSidebar": "Lepas sematan bilah sisi",
     "subFormats": "Sub Formats",
-    "serviceHosts": "Service hosts",
-    "commerce": "Portal & commerce"
+    "serviceHosts": "Service hosts"
   },
   "pages": {
     "login": {
@@ -1131,6 +1138,13 @@
       "removeFromGroupResult": "{count} klien dihapus dari {name}."
     },
     "nodes": {
+      "byService": "Per node layanan",
+      "manageEntries": "Edit dan urutkan",
+      "entriesHint": "Buka node untuk melihat titik akses setiap inbound. Jumlah mencakup titik yang dinonaktifkan. Rute yang terlihat bergantung pada izin dan pengaturan langganan.",
+      "unassignedEntries": "Inbound tidak cocok",
+      "entriesUnavailable": "Data inbound atau titik akses tidak tersedia. Jumlah disembunyikan sementara.",
+      "namesUnavailable": "Nama node tidak tersedia. ID node ditampilkan.",
+      "hiddenEntry": "Tersembunyi",
       "addNode": "Tambah Node",
       "editNode": "Edit node",
       "totalNodes": "Total Node",

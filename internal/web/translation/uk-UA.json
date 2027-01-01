@@ -110,8 +110,16 @@
     "saveQr": "Зберегти QR"
   },
   "menu": {
-    "access": "Підключення",
-    "management": "Керування",
+    "sections": {
+      "users": "Користувачі й тарифи",
+      "subscriptions": "Підписки й маршрути",
+      "services": "Сервіси й пересилання",
+      "operations": "Діагностика",
+      "system": "Система й портал",
+      "help": "Довідка"
+    },
+    "portalAccounts": "Облікові записи порталу",
+    "portalSettings": "Налаштування порталу",
     "accessGuide": "Посібник із підключення",
     "console": "Консоль",
     "adminLogin": "Вхід адміністратора",
@@ -134,8 +142,7 @@
     "pinSidebar": "Закріпити бічну панель",
     "unpinSidebar": "Відкріпити бічну панель",
     "subFormats": "Формати підписки",
-    "serviceHosts": "Service hosts",
-    "commerce": "Portal & commerce"
+    "serviceHosts": "Service hosts"
   },
   "pages": {
     "login": {
@@ -1131,6 +1138,13 @@
       "removeFromGroupResult": "Видалено {count} клієнт(ів) з {name}."
     },
     "nodes": {
+      "byService": "За вузлами",
+      "manageEntries": "Змінити порядок",
+      "entriesHint": "Розгорніть вузол, щоб переглянути адреси вхідних з’єднань. До загальної кількості входять і вимкнені адреси. Видимі маршрути залежать від прав і налаштувань підписки.",
+      "unassignedEntries": "Немає відповідного входу",
+      "entriesUnavailable": "Дані входів або адрес недоступні. Лічильники тимчасово приховано.",
+      "namesUnavailable": "Назви недоступні. Показано ID вузлів.",
+      "hiddenEntry": "Приховано",
       "addNode": "Додати вузол",
       "editNode": "Змінити вузол",
       "totalNodes": "Усього вузлів",

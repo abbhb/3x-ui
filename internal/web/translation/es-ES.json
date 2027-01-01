@@ -110,8 +110,16 @@
     "saveQr": "Guardar QR"
   },
   "menu": {
-    "access": "Acceso",
-    "management": "Administración",
+    "sections": {
+      "users": "Usuarios y planes",
+      "subscriptions": "Suscripciones y rutas",
+      "services": "Servicios y reenvío",
+      "operations": "Operación y diagnóstico",
+      "system": "Sistema y portal",
+      "help": "Ayuda e información"
+    },
+    "portalAccounts": "Cuentas del portal",
+    "portalSettings": "Ajustes del portal",
     "accessGuide": "Guía de acceso",
     "console": "Consola",
     "adminLogin": "Acceso de administrador",
@@ -134,8 +142,7 @@
     "pinSidebar": "Fijar barra lateral",
     "unpinSidebar": "Desfijar barra lateral",
     "subFormats": "Sub Formats",
-    "serviceHosts": "Service hosts",
-    "commerce": "Portal & commerce"
+    "serviceHosts": "Service hosts"
   },
   "pages": {
     "login": {
@@ -1131,6 +1138,13 @@
       "removeFromGroupResult": "Quitados {count} cliente(s) de {name}."
     },
     "nodes": {
+      "byService": "Por nodo de servicio",
+      "manageEntries": "Editar y ordenar",
+      "entriesHint": "Expande un nodo para ver los destinos de cada entrada. El total incluye los desactivados. Los permisos y ajustes de suscripción determinan las rutas visibles.",
+      "unassignedEntries": "Sin entrada asociada",
+      "entriesUnavailable": "Faltan datos de las entradas o destinos. Se ocultan los totales.",
+      "namesUnavailable": "Nombres no disponibles. Se muestran los ID de nodo.",
+      "hiddenEntry": "Oculto",
       "addNode": "Agregar nodo",
       "editNode": "Editar nodo",
       "totalNodes": "Total de nodos",
